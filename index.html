@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>管道跑酷 - TUBE RUNNER</title>
+<style>
+/* ==================== CYBERPUNK THEME ==================== */
+:root {
+  --bg: #0a0015;
+  --cyan: #00F0FF;
+  --magenta: #FF2D95;
+  --gold: #FFD700;
+  --purple: #8B5CF6;
+  --red: #FF1744;
+  --dark-card: rgba(10,0,25,0.85);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'SF Mono', 'JetBrains Mono', 'Courier New', 'PingFang SC', monospace;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none; -webkit-user-select: none;
+}
+#game-container { position: relative; width: 100vw; height: 100vh; overflow: hidden; }
+canvas { display: block; }
+
+#ui-overlay { position: absolute; inset: 0; pointer-events: none; }
+#ui-overlay > * { pointer-events: auto; }
+
+/* ===== Score Display - Top Right ===== */
+#score-display {
+  position: absolute; top: 18px; right: 16px;
+  font-size: 30px; font-weight: 900;
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan), 0 0 20px rgba(0,240,255,0.4), 0 0 40px rgba(0,240,255,0.2);
+  letter-spacing: 2px;
+  z-index: 10;
+  padding: 6px 16px;
+  background: rgba(10,0,25,0.7);
+  border: 1px solid rgba(0,240,255,0.3);
+  border-radius: 8px;
+  backdrop-filter: blur(8px);
+  transition: transform 0.1s;
+  line-height: 1;
+}
+#score-display.pulse { transform: scale(1.15); }
+
+/* ===== Speed Indicator - Bottom bar ===== */
+#speed-bar-container {
+  position: absolute; bottom: 0; left: 0; right: 0; height: 3px;
+  z-index: 10;
+  background: rgba(255,255,255,0.05);
+}
+#speed-bar {
+  height: 100%; width: 0%;
+  background: linear-gradient(90deg, var(--cyan), var(--gold), var(--magenta));
+  transition: width 0.2s, background 0.3s;
+}
+
+/* ===== Item Bar - Left Side ===== */
+#item-bar {
+  position: absolute;
+  left: 14px; top: 50%; transform: translateY(-50%);
+  display: flex; flex-direction: column; gap: 14px;
+  z-index: 10;
+}
+.item-slot {
+  width: 54px; height: 54px;
+  border-radius: 14px;
+  border: 2px solid rgba(139,92,246,0.3);
+  background: rgba(10,0,25,0.75);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  font-size: 26px;
+  transition: all 0.2s;
+  backdrop-filter: blur(6px);
+  position: relative;
+  box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
+}
+.item-slot.filled {
+  border-color: rgba(0,240,255,0.7);
+  box-shadow: 0 0 14px rgba(0,240,255,0.3), inset 0 0 15px rgba(0,0,0,0.5);
+  animation: slotGlow 1.5s ease-in-out infinite;
+}
+.item-slot.flash { border-color: var(--gold); box-shadow: 0 0 20px var(--gold); }
+@keyframes slotGlow {
+  0%,100% { box-shadow: 0 0 10px rgba(0,240,255,0.2), inset 0 0 15px rgba(0,0,0,0.5); }
+  50% { box-shadow: 0 0 20px rgba(0,240,255,0.45), inset 0 0 15px rgba(0,0,0,0.5); }
+}
+.item-slot:active { transform: scale(0.88); background: rgba(0,240,255,0.15); }
+
+/* ===== Indicators - below score ===== */
+#indicator-area {
+  position: absolute;
+  top: 70px; right: 16px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+  z-index: 10;
+}
+.indicator {
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  display: none;
+  pointer-events: none;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+}
+#ind-shield { color: #44AAFF; background: rgba(68,170,255,0.15); border: 1px solid rgba(68,170,255,0.3); }
+#ind-slowmo { color: #BB77FF; background: rgba(187,119,255,0.15); border: 1px solid rgba(187,119,255,0.3); }
+#ind-magnet { color: #FF44AA; background: rgba(255,68,170,0.15); border: 1px solid rgba(255,68,170,0.3); }
+#ind-speedup{ color: #FFD740; background: rgba(255,215,64,0.15); border: 1px solid rgba(255,215,64,0.3); }
+
+/* ===== Score Popups ===== */
+.score-popup {
+  position: absolute;
+  pointer-events: none;
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  font-weight: 900; font-size: 22px;
+  color: var(--cyan);
+  text-shadow: 0 0 8px var(--cyan);
+  z-index: 20;
+  animation: popupFloat 0.8s ease-out forwards;
+}
+@keyframes popupFloat {
+  0% { opacity: 1; transform: translateY(0) scale(1); }
+  30% { opacity: 1; transform: translateY(-15px) scale(1.3); }
+  100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+}
+
+/* ===== Screen Flash ===== */
+#screen-flash {
+  position: absolute; inset: 0; pointer-events: none; z-index: 18;
+  opacity: 0; transition: opacity 0.1s;
+}
+#screen-flash.red { background: radial-gradient(ellipse at center, rgba(255,20,60,0.3), transparent 70%); }
+#screen-flash.cyan { background: radial-gradient(ellipse at center, rgba(0,240,255,0.2), transparent 70%); }
+
+/* ===== Joystick ===== */
+#joystick-zone {
+  position: absolute; bottom: 8px; left: 20px; right: 20px; height: 50px;
+  z-index: 5;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(10,0,25,0.5);
+  border: 1px solid rgba(139,92,246,0.2);
+  border-radius: 25px;
+  backdrop-filter: blur(4px);
+}
+#joystick-hint {
+  color: rgba(255,255,255,0.2);
+  font-size: 12px; letter-spacing: 2px;
+  pointer-events: none; transition: opacity 0.3s;
+}
+#joystick-dot {
+  width: 16px; height: 16px; border-radius: 50%;
+  background: var(--cyan);
+  position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+  box-shadow: 0 0 14px var(--cyan), 0 0 28px rgba(0,240,255,0.4);
+  transition: left 0.06s linear;
+  z-index: 3; pointer-events: none;
+}
+
+/* ===== Start Screen ===== */
+#start-screen {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 30; cursor: pointer;
+  background: radial-gradient(ellipse at center, rgba(20,0,40,0.7) 0%, rgba(5,0,15,0.9) 100%);
+}
+#start-screen h1 {
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  font-size: 44px; font-weight: 900; letter-spacing: 4px;
+  color: var(--cyan);
+  text-shadow: 0 0 10px var(--cyan), 0 0 40px rgba(0,240,255,0.5), 0 0 80px rgba(0,240,255,0.25);
+  margin-bottom: 6px;
+  animation: titleGlitch 3s ease-in-out infinite;
+}
+@keyframes titleGlitch {
+  0%,90%,100% { transform: translate(0); }
+  92% { transform: translate(-2px, 1px); }
+  94% { transform: translate(2px, -1px); }
+  96% { transform: translate(-1px, -1px); }
+  98% { transform: translate(1px, 1px); }
+}
+#start-screen .subtitle {
+  color: var(--magenta);
+  font-size: 14px; letter-spacing: 6px;
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  text-shadow: 0 0 10px var(--magenta);
+  margin-bottom: 50px;
+}
+#start-screen .tap-hint {
+  color: rgba(255,255,255,0.4);
+  font-size: 14px; letter-spacing: 4px;
+  animation: pulse 2s ease-in-out infinite;
+  text-transform: uppercase;
+}
+@keyframes pulse { 0%,100%{opacity:0.3;} 50%{opacity:0.9;} }
+
+/* ===== Tutorial ===== */
+#tutorial-choice {
+  position: absolute; inset: 0;
+  background: rgba(5,0,15,0.9);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 35; gap: 16px;
+}
+#tutorial-choice.show { display: flex; }
+#tutorial-choice h3 { color: #fff; font-size: 20px; margin-bottom: 6px; letter-spacing: 2px; }
+#tutorial-choice button {
+  background: transparent; color: #fff;
+  border: 1px solid rgba(255,255,255,0.3);
+  padding: 14px 36px; border-radius: 28px;
+  font-size: 16px; cursor: pointer; width: 220px;
+  font-family: inherit; letter-spacing: 2px;
+  transition: all 0.2s;
+}
+#tutorial-choice button.yes {
+  background: rgba(0,240,255,0.15); border-color: var(--cyan);
+  box-shadow: 0 0 15px rgba(0,240,255,0.2);
+}
+#tutorial-choice button:active { transform: scale(0.95); }
+
+#tutorial-modal {
+  position: absolute; inset: 0;
+  background: rgba(5,0,15,0.9);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 35; padding: 30px;
+}
+#tutorial-modal.show { display: flex; }
+#tutorial-modal .tut-card {
+  background: rgba(15,0,35,0.95);
+  border: 1px solid rgba(139,92,246,0.4);
+  border-radius: 20px;
+  padding: 30px 26px; max-width: 300px; text-align: center;
+  box-shadow: 0 0 50px rgba(139,92,246,0.15);
+}
+#tutorial-modal .tut-icon { font-size: 50px; margin-bottom: 12px; }
+#tutorial-modal .tut-title {
+  color: var(--cyan); font-size: 18px; font-weight: bold; margin-bottom: 10px; letter-spacing: 2px;
+}
+#tutorial-modal .tut-text {
+  color: #bbb; font-size: 14px; line-height: 1.7; margin-bottom: 20px;
+}
+#tutorial-modal .tut-btn {
+  background: rgba(0,240,255,0.2); color: var(--cyan); border: 1px solid var(--cyan);
+  padding: 12px 40px; border-radius: 24px; font-size: 16px; cursor: pointer;
+  font-family: inherit; letter-spacing: 2px;
+  transition: all 0.2s;
+}
+#tutorial-modal .tut-btn:active { background: rgba(0,240,255,0.4); transform: scale(0.95); }
+
+/* ===== Game Over ===== */
+#game-over-overlay {
+  position: absolute; inset: 0;
+  background: rgba(5,0,15,0.9);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 25;
+}
+#game-over-overlay.show { display: flex; }
+#game-over-overlay h2 {
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  color: var(--magenta); font-size: 36px; letter-spacing: 4px; margin-bottom: 8px;
+  text-shadow: 0 0 15px var(--magenta), 0 0 40px rgba(255,45,149,0.4);
+  animation: glitch 0.3s ease-in-out 3;
+}
+@keyframes glitch {
+  0%,100%{transform:translate(0);}
+  25%{transform:translate(-3px,2px);}
+  50%{transform:translate(3px,-1px);}
+  75%{transform:translate(-1px,-2px);}
+}
+#game-over-overlay .death-msg { color: #ff5577; font-size: 14px; margin-bottom: 14px; letter-spacing: 1px; }
+#game-over-overlay .final-score {
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  color: var(--cyan); font-size: 28px; font-weight: 900; margin-bottom: 4px;
+  text-shadow: 0 0 10px var(--cyan);
+}
+#game-over-overlay .high-score {
+  color: rgba(255,255,255,0.5); font-size: 15px; margin-bottom: 24px; letter-spacing: 2px;
+}
+#game-over-overlay .high-score span { color: var(--gold); }
+#game-over-overlay button {
+  background: rgba(0,240,255,0.15); color: var(--cyan); border: 1px solid rgba(0,240,255,0.4);
+  padding: 14px 46px; border-radius: 28px;
+  font-size: 16px; cursor: pointer; font-family: inherit; letter-spacing: 3px;
+  transition: all 0.2s;
+}
+#game-over-overlay button:active { background: rgba(0,240,255,0.3); transform: scale(0.95); }
+
+/* Volume */
+#btn-volume {
+  position: absolute; top: 18px; left: 16px;
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid rgba(139,92,246,0.4);
+  background: rgba(10,0,25,0.7);
+  color: #fff; font-size: 16px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; z-index: 15;
+  backdrop-filter: blur(6px);
+}
+#btn-volume:active { background: rgba(139,92,246,0.3); }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="gameCanvas"></canvas>
+  <div id="ui-overlay">
+    <div id="score-display">0</div>
+    <button id="btn-volume">🔊</button>
+    <div id="item-bar">
+      <div class="item-slot" data-index="0" title="道具槽1"></div>
+      <div class="item-slot" data-index="1" title="道具槽2"></div>
+      <div class="item-slot" data-index="2" title="道具槽3"></div>
+    </div>
+    <div id="indicator-area">
+      <div class="indicator" id="ind-shield">🛡 SHIELD</div>
+      <div class="indicator" id="ind-slowmo">⏱ SLOW</div>
+      <div class="indicator" id="ind-magnet">🧲 MAGNET</div>
+      <div class="indicator" id="ind-speedup">⚡ BOOST</div>
+    </div>
+    <div id="joystick-zone">
+      <div id="joystick-hint">◄ DRAG TO STEER ►</div>
+      <div id="joystick-dot"></div>
+    </div>
+    <div id="screen-flash"></div>
+    <div id="speed-bar-container"><div id="speed-bar"></div></div>
+  </div>
+
+  <div id="start-screen">
+    <h1>TUBE RUNNER</h1>
+    <div class="subtitle">管 道 跑 酷</div>
+    <div class="tap-hint">TAP TO START</div>
+  </div>
+
+  <div id="tutorial-choice">
+    <h3>TUTORIAL?</h3>
+    <button class="yes">📖 ENABLE</button>
+    <button>⏭️ SKIP</button>
+  </div>
+
+  <div id="tutorial-modal">
+    <div class="tut-card">
+      <div class="tut-icon" id="tut-icon">📱</div>
+      <div class="tut-title" id="tut-title"></div>
+      <div class="tut-text" id="tut-text"></div>
+      <button class="tut-btn" id="tut-btn">GOT IT</button>
+    </div>
+  </div>
+
+  <div id="game-over-overlay">
+    <h2>SYSTEM FAILURE</h2>
+    <div class="death-msg" id="death-msg"></div>
+    <div class="final-score">SCORE <span id="final-score">0</span></div>
+    <div class="high-score">BEST <span id="high-score">0</span></div>
+    <button id="btn-restart">RESTART</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ==================== CONSTANTS ====================
+const PIPE_RADIUS = 3.2;
+const PIPE_SEG_LENGTH = 28;
+const PIPE_SEG_COUNT = 22;
+const PIPE_TOTAL_LENGTH = PIPE_SEG_COUNT * PIPE_SEG_LENGTH;
+const BALL_RADIUS = 0.55;
+const BALL_Y = -PIPE_RADIUS + BALL_RADIUS + 0.05; // Bottom of pipe ≈ -2.6
+const BALL_Z = 8;
+const CAMERA_Z = BALL_Z - 6; // behind ball
+const CAMERA_Y = BALL_Y + 0.2; // nearly level with ball
+const BASE_SPEED = 20;
+const ROTATION_SPEED = 3.5;
+const COLLISION_Z_TOLERANCE = 1.6;
+const COLLISION_ANGLE_TOLERANCE = 0.55;
+const SCORE_ANGLE_TOLERANCE = 0.70;
+const MAX_INVENTORY = 3;
+const ITEM_DROP_CHANCE = 0.30;
+
+// Cyberpunk colors
+const COL_CYAN = 0x00F0FF;
+const COL_MAGENTA = 0xFF2D95;
+const COL_GOLD = 0xFFD700;
+const COL_PURPLE = 0x8B5CF6;
+const COL_RED = 0xFF1744;
+const COL_DARK_RED = 0x4A1010;
+const COL_WHITE = 0xEEEEEE;
+
+// ==================== THREE.JS SETUP ====================
+const canvas = document.getElementById('gameCanvas');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setClearColor(0x0a0015);
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0x0a0015, 50, 160);
+
+const camera = new THREE.PerspectiveCamera(72, 1, 0.5, 180);
+camera.position.set(0, CAMERA_Y, CAMERA_Z);
+camera.lookAt(0, BALL_Y, BALL_Z + 1.5);
+
+// Lights - darker base, neon accents
+scene.add(new THREE.AmbientLight(0x1a1030, 0.4));
+const dirLight = new THREE.DirectionalLight(0x664477, 0.5);
+dirLight.position.set(0, 6, -2);
+scene.add(dirLight);
+
+const pointLights = [];
+for (let i = 0; i < 6; i++) {
+  const pl = new THREE.PointLight(0x992255, 0.4, 22);
+  pl.position.set(0, 0, i * 18 + 6);
+  scene.add(pl);
+  pointLights.push(pl);
+}
+
+// ==================== TEXTURE: DARK MATTE GRID ====================
+function createGridTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = 'rgba(8,2,18,0.88)';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Sparse dark red grid
+  for (let y = 0; y < 256; y += 40) {
+    ctx.strokeStyle = 'rgba(80,20,35,0.2)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+  }
+  for (let x = 0; x < 512; x += 40) {
+    ctx.strokeStyle = 'rgba(80,20,35,0.17)';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
+  }
+  // Sparse cyan nodes
+  for (let y = 20; y < 256; y += 40) {
+    for (let x = 20; x < 512; x += 40) {
+      if (Math.random() > 0.6) {
+        ctx.fillStyle = `rgba(0,240,255,${0.2 + Math.random()*0.25})`;
+        ctx.beginPath(); ctx.arc(x, y, 2, 0, Math.PI*2); ctx.fill();
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(2, 1);
+  return tex;
+}
+const gridTexture = createGridTexture();
+
+// ==================== SCENE GROUPS ====================
+const pipeGroup = new THREE.Group();
+scene.add(pipeGroup);
+const ballGroup = new THREE.Group();
+scene.add(ballGroup);
+
+// ==================== BALL ====================
+const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 32, 32);
+const ballMat = new THREE.MeshStandardMaterial({
+  color: 0xCCEEFF, roughness: 0.12, metalness: 0.4,
+  emissive: 0x00CCFF, emissiveIntensity: 0.7
+});
+const ballMesh = new THREE.Mesh(ballGeo, ballMat);
+ballMesh.position.set(0, BALL_Y, BALL_Z);
+ballGroup.add(ballMesh);
+
+// Ball core glow (inner bright)
+const coreGeo = new THREE.SphereGeometry(BALL_RADIUS * 0.55, 16, 16);
+const coreMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
+const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+ballMesh.add(coreMesh);
+
+// Ball outer glow
+const glowGeo = new THREE.SphereGeometry(BALL_RADIUS * 2.0, 20, 20);
+const glowMat = new THREE.MeshBasicMaterial({ color: 0x00CCFF, transparent: true, opacity: 0.12, depthWrite: false });
+const glowMesh = new THREE.Mesh(glowGeo, glowMat);
+ballMesh.add(glowMesh);
+
+// Ball magenta rim
+const rimGeo = new THREE.SphereGeometry(BALL_RADIUS * 1.25, 20, 20);
+const rimMat = new THREE.MeshBasicMaterial({ color: 0xFF2D95, transparent: true, opacity: 0.1, depthWrite: false });
+const rimMesh = new THREE.Mesh(rimGeo, rimMat);
+ballMesh.add(rimMesh);
+
+// Ball light
+const ballLight = new THREE.PointLight(0x00CCFF, 1.0, 8);
+ballMesh.add(ballLight);
+
+// Shield shell
+const shieldGeo = new THREE.SphereGeometry(BALL_RADIUS * 2.0, 20, 20);
+const shieldMat = new THREE.MeshBasicMaterial({ color: 0x00CCFF, transparent: true, opacity: 0, depthWrite: false });
+const shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+ballMesh.add(shieldMesh);
+
+// Ball trail
+const trailMeshes = [];
+for (let t = 0; t < 5; t++) {
+  const tGeo = new THREE.SphereGeometry(BALL_RADIUS * (0.8 - t * 0.12), 8, 8);
+  const tMat = new THREE.MeshBasicMaterial({ color: 0x00CCFF, transparent: true, opacity: 0.25 - t * 0.04, depthWrite: false });
+  const tMesh = new THREE.Mesh(tGeo, tMat);
+  tMesh.visible = false;
+  ballGroup.add(tMesh);
+  trailMeshes.push({ mesh: tMesh, offset: (t + 1) * 0.6 });
+}
+
+// ==================== PIPE SYSTEM ====================
+const wallMatTemplate = () => new THREE.MeshPhongMaterial({
+  map: gridTexture,
+  color: 0x3a1a30,
+  emissive: 0x1a0a18,
+  emissiveIntensity: 0.4,
+  specular: 0x553355,
+  shininess: 10,
+  side: THREE.BackSide
+});
+
+const ringMat = new THREE.MeshStandardMaterial({
+  color: 0x6a2838,
+  roughness: 0.35,
+  metalness: 0.7,
+  emissive: 0x331018,
+  emissiveIntensity: 0.6
+});
+
+const ringGeo = new THREE.TorusGeometry(PIPE_RADIUS, 0.12, 8, 48);
+
+function createPipeSegment() {
+  const group = new THREE.Group();
+
+  // Wall
+  const wallGeo = new THREE.CylinderGeometry(PIPE_RADIUS, PIPE_RADIUS, PIPE_SEG_LENGTH, 40, 1, true);
+  const wall = new THREE.Mesh(wallGeo, wallMatTemplate());
+  wall.position.z = PIPE_SEG_LENGTH / 2;
+  wall.renderOrder = 1;
+  group.add(wall);
+
+  // Ring
+  const ring = new THREE.Mesh(ringGeo, ringMat);
+  ring.position.z = 0;
+  group.add(ring);
+
+  // Cyan node on ring (sparse)
+  for (let i = 0; i < 3; i++) {
+    const a = (i / 3) * Math.PI * 2 + Math.random() * 0.5;
+    const nodeGeo = new THREE.SphereGeometry(0.08, 4, 4);
+    const node = new THREE.Mesh(nodeGeo, new THREE.MeshBasicMaterial({ color: 0x00F0FF }));
+    node.position.set(PIPE_RADIUS * Math.cos(a), PIPE_RADIUS * Math.sin(a), 0);
+    group.add(node);
+    group.userData.ringNodes = group.userData.ringNodes || [];
+    group.userData.ringNodes.push(node);
+  }
+
+  // White convergence lines (from near to vanishing point)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const points = [
+      new THREE.Vector3(PIPE_RADIUS * 0.95 * Math.cos(a), PIPE_RADIUS * 0.95 * Math.sin(a), 0),
+      new THREE.Vector3(PIPE_RADIUS * 0.3 * Math.cos(a), PIPE_RADIUS * 0.3 * Math.sin(a), PIPE_SEG_LENGTH)
+    ];
+    const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.35, depthWrite: false }));
+    line.renderOrder = 1;
+    group.add(line);
+  }
+
+  // Store
+  group.userData = {
+    wall, ring,
+    obstacles: [], items: [], scores: [],
+    baseZ: 0, index: 0
+  };
+  return group;
+}
+
+const segments = [];
+for (let i = 0; i < PIPE_SEG_COUNT; i++) {
+  const seg = createPipeSegment();
+  seg.userData.baseZ = i * PIPE_SEG_LENGTH;
+  seg.userData.index = i;
+  seg.position.z = seg.userData.baseZ;
+  pipeGroup.add(seg);
+  segments.push(seg);
+}
+
+// ==================== OBSTACLE / ITEM FACTORIES ====================
+function createMeteorMesh() {
+  const geo = new THREE.IcosahedronGeometry(0.7, 1);
+  const pos = geo.attributes.position;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const len = Math.sqrt(x*x + y*y + z*z);
+    const s = 0.7 + Math.random() * 0.6;
+    pos.setXYZ(i, x/len * s, y/len * s, z/len * s);
+  }
+  geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    color: 0xFF2222, roughness: 0.6, metalness: 0.25,
+    emissive: 0x660000, emissiveIntensity: 0.8
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  // Red glow
+  const glowGeo = new THREE.SphereGeometry(0.85, 8, 8);
+  const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0xFF4444, transparent: true, opacity: 0.25, depthWrite: false }));
+  mesh.add(glow);
+  // Black stripe bands
+  for (let b = 0; b < 2; b++) {
+    const bandGeo = new THREE.TorusGeometry(0.5 + b * 0.18, 0.08, 6, 12);
+    const band = new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, metalness: 0.1 }));
+    band.rotation.x = Math.random() * Math.PI;
+    band.rotation.y = Math.random() * Math.PI;
+    mesh.add(band);
+  }
+  return mesh;
+}
+
+function createPoisonMesh() {
+  const group = new THREE.Group();
+  const geo = new THREE.PlaneGeometry(2.0, 2.8);
+  const mat = new THREE.MeshBasicMaterial({
+    color: 0xFF2D95, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide
+  });
+  group.add(new THREE.Mesh(geo, mat));
+  const rimGeo = new THREE.PlaneGeometry(2.4, 3.2);
+  const rim = new THREE.Mesh(rimGeo, new THREE.MeshBasicMaterial({
+    color: 0xFF88CC, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide
+  }));
+  rim.position.z = -0.05;
+  group.add(rim);
+  return group;
+}
+
+function createBarrierMesh() {
+  const group = new THREE.Group();
+  const barCount = 5;
+  for (let i = 0; i < barCount; i++) {
+    if (i === 2) continue; // gap
+    const angle = (i / barCount) * Math.PI * 2;
+    const bx = PIPE_RADIUS * 0.4 * Math.cos(angle);
+    const by = PIPE_RADIUS * 0.4 * Math.sin(angle);
+    const barGeo = new THREE.CylinderGeometry(0.08, 0.08, PIPE_RADIUS * 1.3, 6);
+    const color = i % 2 === 0 ? 0xFF4444 : 0x00F0FF;
+    const bar = new THREE.Mesh(barGeo, new THREE.MeshBasicMaterial({ color }));
+    bar.position.set(bx, by, 0);
+    bar.rotation.z = Math.PI/2; bar.rotation.y = angle;
+    group.add(bar);
+  }
+  const nodeGeo = new THREE.SphereGeometry(0.3, 8, 8);
+  const node = new THREE.Mesh(nodeGeo, new THREE.MeshBasicMaterial({ color: 0xFF2D95 }));
+  group.add(node);
+  const glowGeo = new THREE.SphereGeometry(0.5, 8, 8);
+  group.add(new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0xFF2D95, transparent: true, opacity: 0.25, depthWrite: false })));
+  return group;
+}
+
+function createScoreOrb() {
+  const orb = new THREE.Group();
+  const coreGeo = new THREE.SphereGeometry(0.28, 16, 16);
+  orb.add(new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0xFFFFFF })));
+  const midGeo = new THREE.SphereGeometry(0.38, 12, 12);
+  orb.add(new THREE.Mesh(midGeo, new THREE.MeshBasicMaterial({ color: 0x00F0FF, transparent: true, opacity: 0.7, depthWrite: false })));
+  const outerGeo = new THREE.SphereGeometry(0.6, 8, 8);
+  orb.add(new THREE.Mesh(outerGeo, new THREE.MeshBasicMaterial({ color: 0x00F0FF, transparent: true, opacity: 0.3, depthWrite: false })));
+  return orb;
+}
+
+function createBoostStrip() {
+  const group = new THREE.Group();
+  for (let s = -1.0; s <= 1.0; s += 1.0) {
+    const geo = new THREE.PlaneGeometry(0.35, 2.5);
+    const mat = new THREE.MeshBasicMaterial({ color: s < 0 ? 0xFF2D95 : 0x00F0FF, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
+    const strip = new THREE.Mesh(geo, mat);
+    strip.position.z = s;
+    group.add(strip);
+  }
+  return group;
+}
+
+function createItemMesh(subtype) {
+  let mesh;
+  const size = 0.35; // bigger items
+  switch (subtype) {
+    case 'shield':
+      mesh = new THREE.Mesh(new THREE.CylinderGeometry(size, size, 0.22, 6),
+        new THREE.MeshStandardMaterial({ color: 0x44AAFF, roughness: 0.2, metalness: 0.6, emissive: 0x2266CC, emissiveIntensity: 0.9 }));
+      break;
+    case 'slowmo':
+      mesh = new THREE.Mesh(new THREE.OctahedronGeometry(size),
+        new THREE.MeshStandardMaterial({ color: 0xBB66FF, roughness: 0.2, metalness: 0.6, emissive: 0x6622BB, emissiveIntensity: 0.9 }));
+      break;
+    case 'magnet':
+      mesh = new THREE.Mesh(new THREE.TorusGeometry(size, 0.1, 8, 14),
+        new THREE.MeshStandardMaterial({ color: 0xFF55BB, roughness: 0.2, metalness: 0.5, emissive: 0x992266, emissiveIntensity: 0.9 }));
+      break;
+    case 'speedup':
+      mesh = new THREE.Group();
+      const c1 = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.6, 6),
+        new THREE.MeshStandardMaterial({ color: 0xFFDD00, roughness: 0.15, metalness: 0.6, emissive: 0x664400, emissiveIntensity: 1.0 }));
+      c1.position.set(-0.18, 0, 0); c1.rotation.z = Math.PI/6;
+      const c2 = c1.clone(); c2.position.set(0.18, 0, 0); c2.rotation.z = -Math.PI/6;
+      mesh.add(c1); mesh.add(c2);
+      break;
+  }
+  const glowGeo = new THREE.SphereGeometry(0.55, 8, 8);
+  const glowColor = { shield: 0x44AAFF, slowmo: 0xBB66FF, magnet: 0xFF55BB, speedup: 0xFFDD00 }[subtype];
+  mesh.add(new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.35, depthWrite: false })));
+  return mesh;
+}
+
+// ==================== PARTICLE SYSTEM ====================
+const MAX_PARTICLES = 250;
+const particlesGeo = new THREE.BufferGeometry();
+const particlePositions = new Float32Array(MAX_PARTICLES * 3);
+const particleColors = new Float32Array(MAX_PARTICLES * 3);
+const particleAlive = new Float32Array(MAX_PARTICLES);
+const particleVel = new Float32Array(MAX_PARTICLES * 3);
+particlesGeo.setAttribute('position', new THREE.BufferAttribute(particlePositions, 3));
+particlesGeo.setAttribute('color', new THREE.BufferAttribute(particleColors, 3));
+const particlesMat = new THREE.PointsMaterial({ size: 0.1, vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending });
+const particles = new THREE.Points(particlesGeo, particlesMat);
+scene.add(particles);
+
+const MAX_SPEEDLINES = 80;
+const speedLines = [];
+const speedLineGroup = new THREE.Group();
+scene.add(speedLineGroup);
+
+function spawnSpeedLine() {
+  const angle = Math.random() * Math.PI * 2;
+  const r = PIPE_RADIUS * (0.25 + Math.random() * 0.7);
+  const len = 2 + Math.random() * 7;
+  const geo = new THREE.CylinderGeometry(0.015, 0.015, len, 4);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.4, depthWrite: false });
+  const line = new THREE.Mesh(geo, mat);
+  line.position.set(r * Math.cos(angle), r * Math.sin(angle), BALL_Z + 12 + Math.random() * 45);
+  line.rotation.x = Math.PI / 2;
+  line.userData = { life: 1.2 + Math.random() * 2, speed: 12 + Math.random() * 18 };
+  speedLineGroup.add(line);
+  speedLines.push(line);
+}
+
+function spawnParticle(x, y, z, color, speed) {
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    if (particleAlive[i] <= 0) {
+      particlePositions[i*3]=x; particlePositions[i*3+1]=y; particlePositions[i*3+2]=z;
+      particleColors[i*3]=((color>>16)&0xFF)/255; particleColors[i*3+1]=((color>>8)&0xFF)/255; particleColors[i*3+2]=(color&0xFF)/255;
+      particleAlive[i] = 0.4 + Math.random() * 0.6;
+      const a = Math.random() * Math.PI * 2;
+      const s = speed * (0.5 + Math.random());
+      particleVel[i*3]=Math.cos(a)*s; particleVel[i*3+1]=Math.sin(a)*s; particleVel[i*3+2]=(Math.random()-0.5)*s*0.5;
+      return;
+    }
+  }
+}
+function spawnBurst(x, y, z, color, count, speed) {
+  for (let j = 0; j < count; j++) spawnParticle(x, y, z, color, speed);
+}
+
+// ==================== GAME STATE ====================
+let gameState = 'start';
+let score = 0;
+let highScore = parseInt(localStorage.getItem('tuberunner_hs') || '0');
+let inventory = [];
+let scrollOffset = 0;
+let currentSpeed = BASE_SPEED;
+let pipeRotation = 0;
+let targetRotation = 0;
+let shieldActive = false;
+let slowmoTimer = 0;
+let magnetTimer = 0;
+let speedupTimer = 0;
+let tutorialEnabled = false;
+let tutFlags = { gyro: false, meteor: false, poison: false, item: false, boost: false };
+try { Object.assign(tutFlags, JSON.parse(localStorage.getItem('tuberunner_tut') || '{}')); } catch(e) {}
+
+// ==================== COLLISION HELPERS ====================
+function normalizeAngle(a) { while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2; return a; }
+function getBallLocalAngle() { return normalizeAngle(-Math.PI/2 - pipeRotation); }
+
+// ==================== SEGMENT CONTENT ====================
+function clearSegmentContents(seg) {
+  const ud = seg.userData;
+  ud.obstacles.forEach(o => { if(o.mesh) seg.remove(o.mesh); });
+  ud.items.forEach(o => { if(o.mesh) seg.remove(o.mesh); });
+  ud.scores.forEach(o => { if(o.mesh) seg.remove(o.mesh); });
+  ud.obstacles = []; ud.items = []; ud.scores = [];
+}
+
+function generateSegmentContents(seg) {
+  const ud = seg.userData;
+  clearSegmentContents(seg);
+  const density = getDifficultyDensity();
+
+  // Obstacles - density scales with difficulty
+  if (Math.random() < 0.22 * density) {
+    const count = (Math.random() < 0.15 * density && score > 800) ? 2 : 1;
+    for (let c = 0; c < count; c++) {
+      let subtype, mesh, size;
+      const r = Math.random();
+      if (r < 0.55) { subtype = 'meteor'; mesh = createMeteorMesh(); size = 1.2; }
+      else if (r < 0.88) { subtype = 'poison'; mesh = createPoisonMesh(); size = 1.4; }
+      else { subtype = 'barrier'; mesh = createBarrierMesh(); size = 1.8; }
+      const angle = Math.random() * Math.PI * 2;
+      const localZ = PIPE_SEG_LENGTH * (0.15 + Math.random() * 0.7);
+      // Early game: obstacles further out (closer to wall), late game: closer to center
+      const inwardFactor = 0.55 + (1 - Math.min(1, density / 2.5)) * 0.3;
+      const r2 = PIPE_RADIUS * inwardFactor;
+      mesh.position.set(r2*Math.cos(angle), r2*Math.sin(angle), localZ);
+      if (subtype === 'poison') mesh.lookAt(new THREE.Vector3(0,0,localZ));
+      seg.add(mesh);
+      ud.obstacles.push({ mesh, type:'obstacle', subtype, angle, localZ, size, active:true });
+    }
+  }
+
+  // Score orbs - more frequent, primary target
+  if (Math.random() < 0.6) {
+    const orbCount = 3 + Math.floor(Math.random() * 6);
+    const baseAngle = Math.random() * Math.PI * 2;
+    for (let o = 0; o < orbCount; o++) {
+      const orb = createScoreOrb();
+      const a = baseAngle + (o / orbCount) * Math.PI * 2;
+      const localZ = PIPE_SEG_LENGTH * (0.1 + (o / orbCount) * 0.8);
+      orb.position.set(PIPE_RADIUS * 0.75 * Math.cos(a), PIPE_RADIUS * 0.75 * Math.sin(a), localZ);
+      seg.add(orb);
+      ud.scores.push({ mesh: orb, type:'score', angle: a, localZ, size:0.5, collected:false, active:true });
+    }
+  }
+
+  // Boost strip
+  if (Math.random() < 0.25) {
+    const boostAngle = Math.random() * Math.PI * 2;
+    const boost = createBoostStrip();
+    const localZ = PIPE_SEG_LENGTH * (0.2 + Math.random() * 0.6);
+    boost.position.set(PIPE_RADIUS*0.82*Math.cos(boostAngle), PIPE_RADIUS*0.82*Math.sin(boostAngle), localZ);
+    boost.lookAt(new THREE.Vector3(0,0,localZ));
+    seg.add(boost);
+    ud.items.push({ mesh:boost, type:'boost', angle:boostAngle, localZ, size:1.0, active:true });
+  }
+
+  // Item pickup
+  if (Math.random() < ITEM_DROP_CHANCE && inventory.length < MAX_INVENTORY) {
+    const itemTypes = ['shield','slowmo','magnet','speedup'];
+    const subtype = itemTypes[Math.floor(Math.random()*itemTypes.length)];
+    const itemAngle = Math.random()*Math.PI*2;
+    const localZ = PIPE_SEG_LENGTH * (0.25 + Math.random()*0.6);
+    const itemMesh = createItemMesh(subtype);
+    itemMesh.position.set(PIPE_RADIUS*0.58*Math.cos(itemAngle), PIPE_RADIUS*0.58*Math.sin(itemAngle), localZ);
+    seg.add(itemMesh);
+    ud.items.push({ mesh:itemMesh, type:'item', subtype, angle:itemAngle, localZ, size:0.6, active:true });
+  }
+}
+segments.forEach(seg => generateSegmentContents(seg));
+
+// ==================== GAME FLOW ====================
+function recycleSegment(seg) {
+  let maxZ = -Infinity;
+  segments.forEach(s => { if(s.userData.baseZ > maxZ) maxZ = s.userData.baseZ; });
+  seg.userData.baseZ = maxZ + PIPE_SEG_LENGTH;
+  generateSegmentContents(seg);
+}
+
+function getDifficultySpeed() {
+  if (score < 600)  return BASE_SPEED * 0.7;  // easy intro
+  if (score < 2000) return BASE_SPEED * 0.9;
+  if (score < 5000) return BASE_SPEED * 1.15;
+  if (score < 10000) return BASE_SPEED * 1.45;
+  if (score < 20000) return BASE_SPEED * 1.8;
+  return BASE_SPEED * 2.2;
+}
+
+function getDifficultyDensity() {
+  if (score < 600)  return 0.4;   // sparse obstacles
+  if (score < 2000) return 0.7;
+  if (score < 5000) return 1.0;
+  if (score < 10000) return 1.4;
+  if (score < 20000) return 1.8;
+  return 2.3;
+}
+
+function triggerGameOver(reason) {
+  gameState = 'gameover';
+  AudioSys.sfx('gameover');
+  AudioSys.switchTo('off');
+  if (score > highScore) { highScore = score; localStorage.setItem('tuberunner_hs', highScore); }
+  document.getElementById('final-score').textContent = score;
+  document.getElementById('high-score').textContent = highScore;
+  document.getElementById('death-msg').textContent = reason;
+  document.getElementById('game-over-overlay').classList.add('show');
+  flashScreen('red');
+}
+
+function addScore(pts) {
+  score += pts;
+  document.getElementById('score-display').textContent = score;
+}
+
+// ==================== SCORE POPUP (CSS) ====================
+function showScorePopup(x, y, text, color) {
+  const el = document.createElement('div');
+  el.className = 'score-popup';
+  el.textContent = text;
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  if (color) { el.style.color = color; el.style.textShadow = `0 0 8px ${color}`; }
+  document.getElementById('ui-overlay').appendChild(el);
+  setTimeout(() => el.remove(), 800);
+}
+
+function flashScreen(type) {
+  const flash = document.getElementById('screen-flash');
+  flash.className = type;
+  flash.style.opacity = '1';
+  setTimeout(() => { flash.style.opacity = '0'; }, 150);
+}
+
+function scorePulse() {
+  const sd = document.getElementById('score-display');
+  sd.classList.add('pulse');
+  setTimeout(() => sd.classList.remove('pulse'), 150);
+}
+
+// ==================== ITEM USAGE ====================
+function useItem(index) {
+  if (index >= inventory.length || gameState !== 'playing') return;
+  const type = inventory.splice(index, 1)[0];
+  updateItemDisplay();
+  switch (type) {
+    case 'shield':
+      shieldActive = true; shieldMat.opacity = 0.3; shieldMesh.visible = true;
+      document.getElementById('ind-shield').style.display = 'block'; AudioSys.sfx('item'); break;
+    case 'slowmo':
+      slowmoTimer = 5000;
+      document.getElementById('ind-slowmo').style.display = 'block'; AudioSys.sfx('item'); break;
+    case 'magnet':
+      magnetTimer = 8000;
+      document.getElementById('ind-magnet').style.display = 'block'; AudioSys.sfx('item'); break;
+    case 'speedup':
+      speedupTimer = 3000;
+      document.getElementById('ind-speedup').style.display = 'block'; AudioSys.sfx('item'); break;
+  }
+}
+
+function collectItem(subtype) {
+  if (inventory.length >= MAX_INVENTORY) return;
+  inventory.push(subtype);
+  updateItemDisplay();
+  // Flash the newly filled slot
+  const slotIdx = inventory.length - 1;
+  const slots = document.querySelectorAll('.item-slot');
+  if (slots[slotIdx]) { slots[slotIdx].classList.add('flash'); setTimeout(() => slots[slotIdx].classList.remove('flash'), 400); }
+  AudioSys.sfx('item');
+  const colorMap = { shield: 0x44AAFF, slowmo: 0x9944DD, magnet: 0xDD44AA, speedup: 0xFFCC00 };
+  spawnBurst(0, BALL_Y, BALL_Z, colorMap[subtype] || 0xFFFFFF, 20, 2.5);
+  // Show popup
+  const rect = canvas.getBoundingClientRect();
+  showScorePopup(rect.width/2, rect.height/2 - 40, subtype.toUpperCase(), '#FFD700');
+  if (tutorialEnabled && !tutFlags.item) {
+    tutFlags.item = true; saveTutFlags();
+    showTutorial('🎒', 'ITEM ACQUIRED', '道具已存入左侧栏。点击使用：护盾挡一次碰撞，迟滞减速，磁铁吸分，冲刺无敌加速。');
+  }
+}
+
+function updateItemDisplay() {
+  const icons = { shield:'🛡️', slowmo:'⏱️', magnet:'🧲', speedup:'⚡' };
+  const slotEls = document.querySelectorAll('.item-slot');
+  slotEls.forEach((slot, i) => {
+    slot.innerHTML = '';
+    slot.classList.toggle('filled', i < inventory.length);
+    if (i < inventory.length) { slot.textContent = icons[inventory[i]] || '?'; }
+  });
+}
+
+function saveTutFlags() { localStorage.setItem('tuberunner_tut', JSON.stringify(tutFlags)); }
+function showTutorial(icon, title, text) {
+  gameState = 'tutorial';
+  document.getElementById('tut-icon').textContent = icon;
+  document.getElementById('tut-title').textContent = title;
+  document.getElementById('tut-text').textContent = text;
+  document.getElementById('tutorial-modal').classList.add('show');
+}
+
+// ==================== AUDIO ====================
+const AudioSys = {
+  ctx:null, masterGain:null, musicGain:null, sfxGain:null, volume:0.4, mode:'off', droneOsc:null, droneGain:null,
+  init(){ try{ this.ctx=new(window.AudioContext||window.webkitAudioContext)(); this.masterGain=this.ctx.createGain(); this.masterGain.gain.value=this.volume; this.masterGain.connect(this.ctx.destination); this.musicGain=this.ctx.createGain(); this.musicGain.gain.value=0.3; this.musicGain.connect(this.masterGain); this.sfxGain=this.ctx.createGain(); this.sfxGain.gain.value=0.7; this.sfxGain.connect(this.masterGain); }catch(e){} },
+  ensureCtx(){ if(this.ctx&&this.ctx.state==='suspended')this.ctx.resume(); if(!this.ctx)this.init(); },
+  sfx(type){ if(!this.ctx||this.volume<0.01)return; const t=this.ctx.currentTime;
+    switch(type){
+      case'score':this._tone(880,0.06,'sine',0.12,t); this._tone(1320,0.04,'sine',0.08,t+0.03); break;
+      case'item':this._tone(660,0.07,'sine',0.18,t); this._tone(990,0.05,'sine',0.12,t+0.04); this._tone(1320,0.04,'sine',0.09,t+0.07); break;
+      case'hit':this._tone(70,0.12,'sawtooth',0.18,t); this._tone(45,0.18,'triangle',0.12,t+0.03); break;
+      case'boost':this._tone(440,0.08,'sawtooth',0.06,t); this._tone(660,0.06,'sawtooth',0.05,t+0.04); this._tone(880,0.05,'sawtooth',0.04,t+0.08); break;
+      case'gameover':[440,349,294,220].forEach((f,i)=>this._tone(f,0.25,'triangle',0.1,t+i*0.12)); break;
+    }
+  },
+  _tone(freq,dur,type,vol,st){ if(!this.ctx)return; const o=this.ctx.createOscillator(),e=this.ctx.createGain(); o.type=type; o.frequency.value=freq; const s=st||this.ctx.currentTime; e.gain.setValueAtTime(vol,s); e.gain.exponentialRampToValueAtTime(0.001,s+dur*0.7); o.connect(e); e.connect(this.sfxGain); o.start(s); o.stop(s+dur); },
+  startDrone(){ this.stopDrone(); if(!this.ctx)return; this.droneGain=this.ctx.createGain(); this.droneGain.gain.value=0.07; this.droneGain.connect(this.musicGain); this.droneOsc=this.ctx.createOscillator(); this.droneOsc.type='sawtooth'; this.droneOsc.frequency.value=45; this.droneOsc.connect(this.droneGain); this.droneOsc.start(); },
+  stopDrone(){ if(this.droneOsc){try{this.droneOsc.stop();}catch(e){} this.droneOsc=null;} if(this.droneGain){this.droneGain.disconnect(); this.droneGain=null;} },
+  updateDrone(r){ if(this.droneOsc&&this.droneGain){ this.droneOsc.frequency.setTargetAtTime(45+r*40,this.ctx.currentTime,0.3); this.droneGain.gain.setTargetAtTime(0.05+r*0.06,this.ctx.currentTime,0.3); } },
+  switchTo(m){ this.ensureCtx(); this.mode=m; if(m==='playing'){ this.musicGain.gain.setTargetAtTime(0.3,this.ctx.currentTime,0.2); this.startDrone(); }else{ this.musicGain.gain.setTargetAtTime(0,this.ctx.currentTime,0.5); this.stopDrone(); } },
+  setVolume(v){ this.volume=v; if(this.masterGain)this.masterGain.gain.setTargetAtTime(v,this.ctx.currentTime,0.1); }
+};
+
+let volumeLevel = 2;
+const volumeValues = [0, 0.2, 0.45];
+const volumeIcons = ['🔇', '🔈', '🔊'];
+document.getElementById('btn-volume').addEventListener('click', () => {
+  volumeLevel = (volumeLevel+1)%3;
+  const v = volumeValues[volumeLevel];
+  AudioSys.setVolume(v);
+  document.getElementById('btn-volume').textContent = volumeIcons[volumeLevel];
+  if(v>0.01 && gameState==='playing') AudioSys.switchTo('playing');
+  else if(v<0.01) AudioSys.switchTo('off');
+});
+
+// ==================== INPUT ====================
+let joystickActive = false, joystickStartX = 0, joystickDelta = 0;
+const joystickZone = document.getElementById('joystick-zone');
+const joystickDot = document.getElementById('joystick-dot');
+const joystickHint = document.getElementById('joystick-hint');
+
+joystickZone.addEventListener('pointerdown', (e) => {
+  if (gameState !== 'playing') return;
+  joystickActive = true; joystickStartX = e.clientX; joystickDelta = 0;
+  joystickHint.style.opacity = '0';
+});
+window.addEventListener('pointermove', (e) => {
+  if (!joystickActive) return;
+  joystickDelta = Math.max(-90, Math.min(90, e.clientX - joystickStartX));
+  const pct = joystickDelta / 90;
+  joystickDot.style.left = (50 + pct * 42) + '%';
+  joystickDot.style.boxShadow = `0 0 ${14+Math.abs(pct)*20}px var(--cyan), 0 0 ${28+Math.abs(pct)*32}px rgba(0,240,255,0.4)`;
+});
+window.addEventListener('pointerup', () => {
+  joystickActive = false; joystickDelta = 0;
+  joystickDot.style.left = '50%';
+  joystickDot.style.boxShadow = '0 0 14px var(--cyan), 0 0 28px rgba(0,240,255,0.4)';
+});
+
+let gyroAvailable = false, gyroGamma = 0;
+window.addEventListener('deviceorientation', (e) => { if(e.gamma!==null){ gyroAvailable=true; gyroGamma=e.gamma; } });
+
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.key]=true; });
+window.addEventListener('keyup', e => { keys[e.key]=false; });
+
+function processInput(dt) {
+  let inputValue = 0;
+  if (gyroAvailable && Math.abs(gyroGamma) > 3) inputValue = Math.max(-ROTATION_SPEED, Math.min(ROTATION_SPEED, (gyroGamma/40)*ROTATION_SPEED));
+  if (joystickActive) inputValue = (joystickDelta/90)*ROTATION_SPEED;
+  if (keys['ArrowLeft']||keys['a']) inputValue = ROTATION_SPEED;
+  if (keys['ArrowRight']||keys['d']) inputValue = -ROTATION_SPEED;
+  targetRotation += inputValue * dt;
+  pipeRotation += (targetRotation - pipeRotation) * (1 - Math.exp(-14*dt));
+  pipeGroup.rotation.z = pipeRotation;
+}
+
+// ==================== GAME LOOP ====================
+let lastTime = 0, lastSpeedLineTime = 0, ballBobPhase = 0;
+
+function update(timestamp) {
+  if (!lastTime) lastTime = timestamp;
+  let dt = (timestamp - lastTime) / 1000;
+  if (dt > 0.1) dt = 0.1;
+  lastTime = timestamp;
+
+  if (gameState === 'playing') {
+    processInput(dt);
+
+    // Timers
+    if (slowmoTimer > 0) { slowmoTimer = Math.max(0, slowmoTimer - dt*1000); if(slowmoTimer<=0) document.getElementById('ind-slowmo').style.display='none'; }
+    if (magnetTimer > 0) { magnetTimer = Math.max(0, magnetTimer - dt*1000); if(magnetTimer<=0) document.getElementById('ind-magnet').style.display='none'; }
+    if (speedupTimer > 0) { speedupTimer = Math.max(0, speedupTimer - dt*1000); if(speedupTimer<=0) document.getElementById('ind-speedup').style.display='none'; }
+
+    let effectiveSpeed = getDifficultySpeed();
+    if (slowmoTimer > 0) effectiveSpeed *= 0.5;
+    if (speedupTimer > 0) effectiveSpeed *= 2.0;
+    currentSpeed = effectiveSpeed;
+
+    // Speed indicator bar
+    const speedPct = Math.min(100, ((effectiveSpeed - BASE_SPEED * 0.7) / (BASE_SPEED * 1.5)) * 100);
+    document.getElementById('speed-bar').style.width = speedPct + '%';
+
+    // Scroll
+    scrollOffset += effectiveSpeed * dt;
+    const totalLen = PIPE_TOTAL_LENGTH;
+    segments.forEach(seg => {
+      const ud = seg.userData;
+      let adjustedZ = ud.baseZ - (scrollOffset % totalLen);
+      while (adjustedZ < -PIPE_SEG_LENGTH*3) adjustedZ += totalLen;
+      while (adjustedZ > totalLen + PIPE_SEG_LENGTH) adjustedZ -= totalLen;
+      seg.position.z = adjustedZ;
+      seg.visible = adjustedZ > -25 && adjustedZ < 90;
+
+      ud.obstacles.forEach(o => { o.worldZ = adjustedZ + o.localZ; });
+      ud.items.forEach(o => { o.worldZ = adjustedZ + o.localZ; });
+      ud.scores.forEach(o => { o.worldZ = adjustedZ + o.localZ; });
+
+      if (adjustedZ < -22 && !ud._recycling) { ud._recycling = true; recycleSegment(seg); }
+      if (adjustedZ > 0) ud._recycling = false;
+    });
+
+    // Collision detection
+    const ballLocalAngle = getBallLocalAngle();
+    for (const seg of segments) {
+      const ud = seg.userData;
+
+      for (const obj of ud.obstacles) {
+        if (!obj.active) continue;
+        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE) continue;
+        if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= COLLISION_ANGLE_TOLERANCE) continue;
+
+        if (shieldActive) {
+          shieldActive = false; shieldMat.opacity = 0; shieldMesh.visible = false;
+          document.getElementById('ind-shield').style.display = 'none';
+          obj.active = false; if(obj.mesh) obj.mesh.visible = false;
+          spawnBurst(0, BALL_Y, BALL_Z, 0x00CCFF, 30, 3.5);
+          AudioSys.sfx('hit');
+          flashScreen('cyan');
+        } else if (obj.subtype === 'poison') {
+          slowmoTimer = Math.max(slowmoTimer, 2000);
+          document.getElementById('ind-slowmo').style.display = 'block';
+          obj.active = false; if(obj.mesh) obj.mesh.visible = false;
+          spawnBurst(0, BALL_Y, BALL_Z, 0xFF2D95, 18, 2);
+          if (tutorialEnabled && !tutFlags.poison) { tutFlags.poison = true; saveTutFlags(); showTutorial('💀', 'TOXIN DETECTED', '毒液会大幅减速。旋转管道把它甩开！'); }
+        } else {
+          spawnBurst(0, BALL_Y, BALL_Z, 0xFF1744, 40, 6);
+          triggerGameOver(obj.subtype === 'barrier' ? 'BARRIER IMPACT' : 'METEOR COLLISION');
+          return;
+        }
+      }
+
+      for (const obj of ud.items) {
+        if (!obj.active) continue;
+        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE) continue;
+        if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= COLLISION_ANGLE_TOLERANCE) continue;
+        obj.active = false; if(obj.mesh) obj.mesh.visible = false;
+
+        if (obj.type === 'boost') {
+          speedupTimer = Math.max(speedupTimer, 1500);
+          document.getElementById('ind-speedup').style.display = 'block';
+          spawnBurst(0, BALL_Y, BALL_Z, 0x00F0FF, 25, 4);
+          AudioSys.sfx('boost');
+          flashScreen('cyan');
+          if (tutorialEnabled && !tutFlags.boost) { tutFlags.boost = true; saveTutFlags(); showTutorial('⚡', 'BOOST ZONE', '加速带让你短暂2倍速+无敌，冲刺突破！'); }
+        } else if (obj.type === 'item') {
+          collectItem(obj.subtype);
+        }
+      }
+
+      for (const obj of ud.scores) {
+        if (!obj.active || obj.collected) continue;
+        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE) continue;
+        if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= SCORE_ANGLE_TOLERANCE) continue;
+        obj.collected = true; obj.active = false;
+        if(obj.mesh) obj.mesh.visible = false;
+        addScore(10); scorePulse();
+        spawnParticle(0, BALL_Y, BALL_Z, 0x00F0FF, 1.5);
+        AudioSys.sfx('score');
+        // Score popup
+        const rect = canvas.getBoundingClientRect();
+        const cx = rect.width/2, cy = rect.height/2;
+        showScorePopup(cx + (Math.random()-0.5)*40, cy - 30 + (Math.random()-0.5)*30, '+10');
+      }
+    }
+
+    // Magnet
+    if (magnetTimer > 0) {
+      for (const seg of segments) {
+        for (const obj of seg.userData.scores) {
+          if (!obj.active || obj.collected) continue;
+          const zDist = Math.abs((seg.position.z + obj.localZ) - BALL_Z);
+          if (zDist < 9) {
+            const scoreAngle = normalizeAngle(obj.angle - ballLocalAngle);
+            obj.angle -= scoreAngle * Math.min(1, (1-zDist/9)*2) * dt * 3.5;
+            if (obj.mesh) { const r = PIPE_RADIUS*0.78; obj.mesh.position.x=r*Math.cos(obj.angle); obj.mesh.position.y=r*Math.sin(obj.angle); }
+          }
+        }
+      }
+    }
+
+    // Ball animation
+    ballBobPhase += dt * effectiveSpeed * 0.5;
+    ballMesh.position.y = BALL_Y + Math.sin(ballBobPhase) * 0.08;
+    ballMesh.rotation.x += dt * effectiveSpeed * 0.85;
+    // Glow pulse with speed
+    glowMat.opacity = 0.08 + (effectiveSpeed / BASE_SPEED) * 0.06;
+    rimMat.opacity = 0.06 + (effectiveSpeed / BASE_SPEED) * 0.05;
+
+    // Ball trail
+    trailMeshes.forEach((t, i) => {
+      t.mesh.position.z = BALL_Z - t.offset * (effectiveSpeed / BASE_SPEED);
+      t.mesh.position.y = BALL_Y;
+      t.mesh.material.opacity = (0.2 - i*0.03) * (effectiveSpeed / BASE_SPEED);
+      t.mesh.visible = true;
+    });
+
+    // Drone
+    AudioSys.updateDrone((effectiveSpeed - BASE_SPEED) / BASE_SPEED);
+
+    // Speed lines
+    if (timestamp - lastSpeedLineTime > 90 - (effectiveSpeed - BASE_SPEED) * 3) {
+      lastSpeedLineTime = timestamp;
+      spawnSpeedLine();
+    }
+
+    // Point lights
+    pointLights.forEach((pl, i) => {
+      pl.position.z = BALL_Z + i*16 - (scrollOffset % 80);
+      pl.intensity = 0.2 + 0.2 * (1 - Math.abs(pl.position.z - BALL_Z) / 45);
+    });
+
+    // Ring pulse
+    ringMat.emissiveIntensity = 0.2 + Math.sin(timestamp*0.003) * 0.1;
+
+  } else if (gameState === 'start' || gameState === 'gameover') {
+    pipeRotation += dt * 0.25;
+    pipeGroup.rotation.z = pipeRotation;
+    targetRotation = pipeRotation;
+    ballBobPhase += dt * 1.2;
+    ballMesh.position.y = BALL_Y + Math.sin(ballBobPhase) * 0.18;
+    ballMesh.rotation.x += dt * 0.4;
+  }
+
+  // Speed lines update
+  for (let i = speedLines.length-1; i >= 0; i--) {
+    const l = speedLines[i];
+    l.userData.life -= dt;
+    l.position.z -= l.userData.speed * dt;
+    l.material.opacity = Math.max(0, l.userData.life * 0.35);
+    if (l.userData.life <= 0 || l.position.z < -10) {
+      speedLineGroup.remove(l); l.geometry.dispose(); l.material.dispose(); speedLines.splice(i,1);
+    }
+  }
+
+  // Particles update
+  for (let i = 0; i < MAX_PARTICLES; i++) {
+    if (particleAlive[i] > 0) {
+      particleAlive[i] -= dt;
+      particlePositions[i*3] += particleVel[i*3]*dt;
+      particlePositions[i*3+1] += particleVel[i*3+1]*dt;
+      particlePositions[i*3+2] += particleVel[i*3+2]*dt;
+      if (particleAlive[i] <= 0) { particlePositions[i*3]=particlePositions[i*3+1]=particlePositions[i*3+2]=999; }
+    }
+  }
+  particlesGeo.attributes.position.needsUpdate = true;
+  particlesGeo.attributes.color.needsUpdate = true;
+}
+
+function render() { renderer.render(scene, camera); }
+function gameLoop(timestamp) { update(timestamp); render(); requestAnimationFrame(gameLoop); }
+
+// ==================== RESIZE ====================
+function resize() {
+  const w = document.getElementById('game-container').clientWidth;
+  const h = document.getElementById('game-container').clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / Math.max(h, 1);
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize', resize);
+window.addEventListener('orientationchange', () => setTimeout(resize, 300));
+
+// ==================== START / RESTART ====================
+function startGame(skipTutorial) {
+  score = 0; inventory = [];
+  shieldActive = false; slowmoTimer = 0; magnetTimer = 0; speedupTimer = 0;
+  scrollOffset = 0; pipeRotation = 0; targetRotation = 0;
+  currentSpeed = BASE_SPEED; ballBobPhase = 0;
+
+  document.getElementById('score-display').textContent = '0';
+  document.getElementById('start-screen').style.display = 'none';
+  document.getElementById('tutorial-choice').classList.remove('show');
+  document.getElementById('game-over-overlay').classList.remove('show');
+  document.getElementById('tutorial-modal').classList.remove('show');
+  document.querySelectorAll('.indicator').forEach(el => el.style.display = 'none');
+  document.getElementById('speed-bar').style.width = '0%';
+
+  shieldMat.opacity = 0; shieldMesh.visible = false;
+  pipeGroup.rotation.z = 0;
+
+  segments.forEach((seg, i) => {
+    seg.userData.baseZ = i * PIPE_SEG_LENGTH;
+    seg.userData._recycling = false;
+    seg.position.z = seg.userData.baseZ;
+    generateSegmentContents(seg);
+  });
+  segments.forEach(seg => {
+    const ud = seg.userData;
+    ud.obstacles.forEach(o => { o.active = true; if(o.mesh) o.mesh.visible = true; });
+    ud.items.forEach(o => { o.active = true; if(o.mesh) o.mesh.visible = true; });
+    ud.scores.forEach(o => { o.collected = false; o.active = true; if(o.mesh) o.mesh.visible = true; });
+  });
+
+  for (let i = 0; i < MAX_PARTICLES; i++) particleAlive[i] = 0;
+  while (speedLines.length > 0) { const l = speedLines.pop(); speedLineGroup.remove(l); l.geometry.dispose(); l.material.dispose(); }
+
+  updateItemDisplay();
+  tutorialEnabled = !skipTutorial;
+  gameState = 'playing';
+  AudioSys.switchTo('playing');
+
+  if (tutorialEnabled && !tutFlags.gyro) {
+    tutFlags.gyro = true; saveTutFlags();
+    showTutorial(gyroAvailable ? '📱' : '👆', gyroAvailable ? 'GYRO CONTROL' : 'STEERING',
+      gyroAvailable ? '倾斜手机控制管道旋转。把障碍转走，把得分点转过来！' : '屏幕底部左右拖动控制管道旋转。避开红色障碍，收集青色得分点！');
+  }
+  lastTime = 0;
+}
+
+// ==================== EVENT HANDLERS ====================
+let startScreenTriggered = false;
+document.getElementById('start-screen').addEventListener('click', (e) => {
+  if (startScreenTriggered) return;
+  startScreenTriggered = true;
+  AudioSys.ensureCtx();
+  document.getElementById('tutorial-choice').classList.add('show');
+});
+document.getElementById('start-screen').addEventListener('touchend', (e) => {
+  e.preventDefault();
+  if (startScreenTriggered) return;
+  startScreenTriggered = true;
+  AudioSys.ensureCtx();
+  document.getElementById('tutorial-choice').classList.add('show');
+});
+document.querySelectorAll('#tutorial-choice button').forEach(btn => {
+  btn.addEventListener('click', () => startGame(!btn.classList.contains('yes')));
+});
+document.getElementById('tut-btn').addEventListener('click', () => {
+  document.getElementById('tutorial-modal').classList.remove('show');
+  gameState = 'playing'; lastTime = 0;
+});
+document.getElementById('btn-restart').addEventListener('click', () => {
+  startScreenTriggered = false;
+  document.getElementById('start-screen').style.display = 'flex';
+  document.getElementById('game-over-overlay').classList.remove('show');
+  gameState = 'start'; AudioSys.switchTo('off');
+});
+document.querySelectorAll('.item-slot').forEach((slot, i) => {
+  slot.addEventListener('click', () => useItem(i));
+  slot.addEventListener('touchend', (e) => { e.preventDefault(); useItem(i); });
+});
+document.addEventListener('dblclick', e => e.preventDefault());
+
+// ==================== INIT ====================
+function init() {
+  AudioSys.init();
+  resize();
+  updateItemDisplay();
+  document.getElementById('high-score').textContent = highScore;
+
+  if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+    document.getElementById('start-screen').addEventListener('click', () => {
+      DeviceOrientationEvent.requestPermission().then(state => { if(state==='granted') gyroAvailable=true; }).catch(()=>{});
+    }, { once: true });
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+init();
+</script>
+</body>
+</html>
