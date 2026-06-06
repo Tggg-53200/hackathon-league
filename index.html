@@ -577,7 +577,9 @@ function createPipeSegment() {
   group.userData = {
     wall, ring,
     obstacles: [], items: [], scores: [],
-    baseZ: 0, index: 0
+    fixedBaseZ: 0,  // never changes
+    index: 0,
+    lap: 0          // wrap cycle counter
   };
   return group;
 }
@@ -585,9 +587,10 @@ function createPipeSegment() {
 const segments = [];
 for (let i = 0; i < PIPE_SEG_COUNT; i++) {
   const seg = createPipeSegment();
-  seg.userData.baseZ = i * PIPE_SEG_LENGTH;
+  seg.userData.fixedBaseZ = i * PIPE_SEG_LENGTH;
   seg.userData.index = i;
-  seg.position.z = seg.userData.baseZ;
+  seg.userData.lap = 0;
+  seg.position.z = seg.userData.fixedBaseZ;
   pipeGroup.add(seg);
   segments.push(seg);
 }
@@ -861,12 +864,7 @@ function generateSegmentContents(seg) {
 segments.forEach(seg => generateSegmentContents(seg));
 
 // ==================== GAME FLOW ====================
-function recycleSegment(seg) {
-  let maxZ = -Infinity;
-  segments.forEach(s => { if(s.userData.baseZ > maxZ) maxZ = s.userData.baseZ; });
-  seg.userData.baseZ = maxZ + PIPE_SEG_LENGTH;
-  generateSegmentContents(seg);
-}
+// Recycling is now automatic via lap-based wrap detection (see game loop)
 
 function getDifficultySpeed() {
   if (score < 600)  return BASE_SPEED * 0.7;  // easy intro
@@ -1090,23 +1088,31 @@ function update(timestamp) {
     const speedPct = Math.min(100, ((effectiveSpeed - BASE_SPEED * 0.7) / (BASE_SPEED * 1.5)) * 100);
     document.getElementById('speed-bar').style.width = speedPct + '%';
 
-    // Scroll
+    // Scroll — clean wrap-around, no baseZ mutation
     scrollOffset += effectiveSpeed * dt;
     const totalLen = PIPE_TOTAL_LENGTH;
+
     segments.forEach(seg => {
       const ud = seg.userData;
-      let adjustedZ = ud.baseZ - (scrollOffset % totalLen);
-      while (adjustedZ < -PIPE_SEG_LENGTH*3) adjustedZ += totalLen;
-      while (adjustedZ > totalLen + PIPE_SEG_LENGTH) adjustedZ -= totalLen;
-      seg.position.z = adjustedZ;
-      seg.visible = adjustedZ > -25 && adjustedZ < 90;
+      const rawZ = ud.fixedBaseZ - scrollOffset;
 
-      ud.obstacles.forEach(o => { o.worldZ = adjustedZ + o.localZ; });
-      ud.items.forEach(o => { o.worldZ = adjustedZ + o.localZ; });
-      ud.scores.forEach(o => { o.worldZ = adjustedZ + o.localZ; });
+      // Wrap position into visible window [ -SEG_LENGTH, totalLen ]
+      let posZ = rawZ;
+      while (posZ < -PIPE_SEG_LENGTH) posZ += totalLen;
+      while (posZ >= totalLen) posZ -= totalLen;
+      seg.position.z = posZ;
 
-      if (adjustedZ < -22 && !ud._recycling) { ud._recycling = true; recycleSegment(seg); }
-      if (adjustedZ > 0) ud._recycling = false;
+      // Detect wrap to regenerate content (when lap changes)
+      const newLap = Math.floor((rawZ + PIPE_SEG_LENGTH * 0.5) / totalLen);
+      if (newLap !== ud.lap) {
+        ud.lap = newLap;
+        generateSegmentContents(seg);
+      }
+
+      // Update worldZ for collision
+      ud.obstacles.forEach(o => { o.worldZ = posZ + o.localZ; });
+      ud.items.forEach(o => { o.worldZ = posZ + o.localZ; });
+      ud.scores.forEach(o => { o.worldZ = posZ + o.localZ; });
     });
 
     // Collision detection
@@ -1289,9 +1295,9 @@ function startGame(skipTutorial) {
   pipeGroup.rotation.z = 0;
 
   segments.forEach((seg, i) => {
-    seg.userData.baseZ = i * PIPE_SEG_LENGTH;
-    seg.userData._recycling = false;
-    seg.position.z = seg.userData.baseZ;
+    seg.userData.fixedBaseZ = i * PIPE_SEG_LENGTH;
+    seg.userData.lap = 0;
+    seg.position.z = seg.userData.fixedBaseZ;
     generateSegmentContents(seg);
   });
   segments.forEach(seg => {
