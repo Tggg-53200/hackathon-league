@@ -4,7 +4,13 @@
       "Bash(npx --yes http-server -p 8080 -c-1 --silent)",
       "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8080/index.html)",
       "WebFetch(domain:localhost)",
-      "WebFetch(domain:cdnjs.cloudflare.com)"
+      "WebFetch(domain:cdnjs.cloudflare.com)",
+      "Bash(node -e ' *)",
+      "Bash(curl -s http://localhost:8080/index.html)",
+      "Bash(curl -sI \"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js\")",
+      "Bash(git clone *)",
+      "Bash(ls -la \"d:/HuaweiMoveData/Users/86189/Desktop/Startrail-Ball/\" 2>/dev/null && echo \"---CLONE SUCCESS---\" || echo \"---CLONE FAILED---\")",
+      "Read(//d/HuaweiMoveData/Users/86189/Desktop/Startrail-Ball/**)"
     ]
   }
 }

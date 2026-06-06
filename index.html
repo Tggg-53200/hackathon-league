@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>管道跑酷 - TUBE RUNNER</title>
 <style>
 /* ==================== CYBERPUNK THEME ==================== */
@@ -32,24 +32,125 @@ canvas { display: block; }
 #ui-overlay { position: absolute; inset: 0; pointer-events: none; }
 #ui-overlay > * { pointer-events: auto; }
 
-/* ===== Score Display - Top Right ===== */
+/* ===== Top-Left Button Cluster ===== */
+#top-left-cluster {
+  position: absolute; top: 14px; left: 12px;
+  display: flex; gap: 8px; align-items: center;
+  z-index: 15;
+}
+.top-btn {
+  width: 38px; height: 38px; border-radius: 50%;
+  border: 1px solid rgba(139,92,246,0.4);
+  background: rgba(10,0,25,0.7);
+  color: #fff; font-size: 15px;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+.top-btn:active { background: rgba(139,92,246,0.3); transform: scale(0.92); }
+#btn-volume { font-size: 14px; }
+#btn-pause { font-size: 13px; }
+#btn-rules { font-size: 13px; }
+
+/* ===== Score Display - Top Right (Enhanced) ===== */
 #score-display {
-  position: absolute; top: 18px; right: 16px;
+  position: absolute; top: 14px; right: 14px;
   font-size: 30px; font-weight: 900;
   font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
   color: var(--cyan);
-  text-shadow: 0 0 8px var(--cyan), 0 0 20px rgba(0,240,255,0.4), 0 0 40px rgba(0,240,255,0.2);
+  text-shadow: 0 0 8px var(--cyan), 0 0 20px rgba(0,240,255,0.5), 0 0 40px rgba(0,240,255,0.3);
   letter-spacing: 2px;
   z-index: 10;
   padding: 6px 16px;
-  background: rgba(10,0,25,0.7);
-  border: 1px solid rgba(0,240,255,0.3);
-  border-radius: 8px;
-  backdrop-filter: blur(8px);
-  transition: transform 0.1s;
+  background: rgba(10,0,25,0.8);
+  border: 1px solid rgba(0,240,255,0.5);
+  border-radius: 10px;
+  backdrop-filter: blur(10px);
+  transition: transform 0.1s, text-shadow 0.15s;
   line-height: 1;
 }
-#score-display.pulse { transform: scale(1.15); }
+#score-display.pulse { transform: scale(1.2); text-shadow: 0 0 16px var(--cyan), 0 0 40px rgba(0,240,255,0.7), 0 0 60px rgba(0,240,255,0.4); }
+
+/* ===== Speed & Distance Display - Top Right (Enhanced) ===== */
+#speed-dist-display {
+  position: absolute; top: 56px; right: 14px;
+  z-index: 10;
+  display: flex; flex-direction: column; gap: 4px;
+  pointer-events: none;
+}
+.sd-row {
+  font-size: 13px; font-weight: 700;
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  padding: 5px 14px;
+  border-radius: 8px;
+  backdrop-filter: blur(6px);
+  display: flex; gap: 6px; align-items: center;
+  justify-content: flex-end;
+  letter-spacing: 1px;
+  min-width: 100px;
+}
+#sd-speed {
+  color: #FFD740;
+  background: rgba(255,215,64,0.12);
+  border: 1px solid rgba(255,215,64,0.35);
+}
+#sd-dist {
+  color: var(--cyan);
+  background: rgba(0,240,255,0.1);
+  border: 1px solid rgba(0,240,255,0.3);
+}
+.sd-val { font-size: 16px; font-weight: 900; min-width: 40px; text-align: right; }
+
+/* ===== Indicators - below speed/dist ===== */
+#indicator-area {
+  position: absolute;
+  top: 134px; right: 14px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  z-index: 10;
+}
+.indicator {
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 1px;
+  padding: 4px 12px;
+  border-radius: 10px;
+  display: none;
+  pointer-events: none;
+  text-transform: uppercase;
+  backdrop-filter: blur(4px);
+  animation: indicatorIn 0.3s ease-out;
+}
+@keyframes indicatorIn {
+  from { opacity: 0; transform: translateX(20px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+#ind-shield { color: #44AAFF; background: rgba(68,170,255,0.15); border: 1px solid rgba(68,170,255,0.3); }
+#ind-slowmo { color: #BB77FF; background: rgba(187,119,255,0.15); border: 1px solid rgba(187,119,255,0.3); }
+#ind-magnet { color: #FF44AA; background: rgba(255,68,170,0.15); border: 1px solid rgba(255,68,170,0.3); }
+#ind-speedup{ color: #FFD740; background: rgba(255,215,64,0.15); border: 1px solid rgba(255,215,64,0.3); }
+
+/* ===== Legend - top left below buttons ===== */
+#legend {
+  position: absolute; top: 58px; left: 14px;
+  z-index: 10;
+  display: flex; flex-direction: column; gap: 1px;
+  pointer-events: none;
+}
+.leg-item {
+  font-size: 10px; font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  color: rgba(255,255,255,0.35);
+  display: flex; gap: 4px; align-items: center;
+  letter-spacing: 1px;
+}
+.leg-item .leg-dot {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+.leg-dot.meteor { background: #FF1744; box-shadow: 0 0 6px #FF1744; }
+.leg-dot.toxin  { background: #FF2D95; box-shadow: 0 0 6px #FF2D95; }
+.leg-dot.score  { background: #00F0FF; box-shadow: 0 0 6px #00F0FF; }
+.leg-dot.boost  { background: #00F0FF; box-shadow: 0 0 10px #00F0FF, 0 0 18px rgba(0,240,255,0.6); }
+.leg-dot.item   { background: #FFD700; box-shadow: 0 0 6px #FFD700; }
 
 /* ===== Speed Indicator - Bottom bar ===== */
 #speed-bar-container {
@@ -95,27 +196,21 @@ canvas { display: block; }
 }
 .item-slot:active { transform: scale(0.88); background: rgba(0,240,255,0.15); }
 
-/* ===== Indicators - below score ===== */
-#indicator-area {
-  position: absolute;
-  top: 70px; right: 16px;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 5px;
+#lives-display {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 4px;
   z-index: 10;
-}
-.indicator {
-  font-size: 11px; font-weight: 700;
-  letter-spacing: 1px;
-  padding: 4px 12px;
-  border-radius: 12px;
-  display: none;
+  font-size: 20px;
+  filter: drop-shadow(0 0 6px rgba(255,0,0,0.4));
   pointer-events: none;
-  text-transform: uppercase;
-  backdrop-filter: blur(4px);
 }
-#ind-shield { color: #44AAFF; background: rgba(68,170,255,0.15); border: 1px solid rgba(68,170,255,0.3); }
-#ind-slowmo { color: #BB77FF; background: rgba(187,119,255,0.15); border: 1px solid rgba(187,119,255,0.3); }
-#ind-magnet { color: #FF44AA; background: rgba(255,68,170,0.15); border: 1px solid rgba(255,68,170,0.3); }
-#ind-speedup{ color: #FFD740; background: rgba(255,215,64,0.15); border: 1px solid rgba(255,215,64,0.3); }
+.heart {
+  transition: opacity 0.3s, transform 0.3s;
+}
+.heart.lost {
+  opacity: 0.2;
+  transform: scale(0.85);
+}
 
 /* ===== Score Popups ===== */
 .score-popup {
@@ -132,6 +227,22 @@ canvas { display: block; }
   0% { opacity: 1; transform: translateY(0) scale(1); }
   30% { opacity: 1; transform: translateY(-15px) scale(1.3); }
   100% { opacity: 0; transform: translateY(-50px) scale(0.8); }
+}
+
+/* Combo popup */
+.combo-popup {
+  position: absolute; pointer-events: none;
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  font-weight: 900; font-size: 26px;
+  color: var(--gold);
+  text-shadow: 0 0 12px var(--gold), 0 0 30px rgba(255,215,0,0.6);
+  z-index: 25;
+  animation: comboBurst 1s ease-out forwards;
+}
+@keyframes comboBurst {
+  0% { opacity: 0; transform: translateY(0) scale(0.5); }
+  20% { opacity: 1; transform: translateY(-10px) scale(1.4); }
+  100% { opacity: 0; transform: translateY(-60px) scale(1.0); }
 }
 
 /* ===== Screen Flash ===== */
@@ -258,6 +369,98 @@ canvas { display: block; }
 }
 #tutorial-modal .tut-btn:active { background: rgba(0,240,255,0.4); transform: scale(0.95); }
 
+/* ===== Pause Overlay ===== */
+#pause-overlay {
+  position: absolute; inset: 0;
+  background: rgba(5,0,15,0.85);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 28; gap: 20px;
+}
+#pause-overlay.show { display: flex; }
+#pause-overlay h2 {
+  font-family: 'SF Mono','JetBrains Mono','Courier New',monospace;
+  color: var(--cyan); font-size: 36px; letter-spacing: 6px;
+  text-shadow: 0 0 15px var(--cyan);
+}
+#pause-overlay button {
+  background: rgba(0,240,255,0.15); color: var(--cyan); border: 1px solid rgba(0,240,255,0.4);
+  padding: 14px 46px; border-radius: 28px;
+  font-size: 16px; cursor: pointer; font-family: inherit; letter-spacing: 3px;
+  transition: all 0.2s;
+}
+#pause-overlay button:active { background: rgba(0,240,255,0.3); transform: scale(0.95); }
+
+/* ===== Rules Modal ===== */
+#rules-modal {
+  position: absolute; inset: 0;
+  background: rgba(5,0,15,0.92);
+  display: none; flex-direction: column;
+  align-items: center; justify-content: center;
+  z-index: 36; padding: 20px;
+}
+#rules-modal.show { display: flex; }
+#rules-modal .rules-card {
+  background: rgba(15,0,35,0.95);
+  border: 1px solid rgba(0,240,255,0.4);
+  border-radius: 20px;
+  padding: 24px 22px; max-width: 340px; width: 90%;
+  box-shadow: 0 0 50px rgba(0,240,255,0.1);
+}
+#rules-modal .rules-title {
+  color: var(--cyan); font-size: 20px; font-weight: 900; text-align: center;
+  letter-spacing: 3px; margin-bottom: 16px;
+  text-shadow: 0 0 10px var(--cyan);
+}
+#rules-modal .rules-section {
+  margin-bottom: 12px;
+}
+#rules-modal .rules-section h4 {
+  color: var(--gold); font-size: 12px; letter-spacing: 2px; margin-bottom: 4px;
+}
+#rules-modal .rules-section p {
+  color: #bbb; font-size: 12px; line-height: 1.6;
+}
+#rules-modal .rules-dots {
+  display: flex; gap: 10px; justify-content: center; margin: 10px 0;
+}
+#rules-modal .rules-dots .rd {
+  display: flex; align-items: center; gap: 3px;
+  font-size: 10px; color: rgba(255,255,255,0.5);
+}
+#rules-modal .rules-dots .rd .rcolor {
+  width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+}
+#rules-modal .rules-close {
+  display: block; margin: 16px auto 0;
+  background: rgba(0,240,255,0.2); color: var(--cyan); border: 1px solid var(--cyan);
+  padding: 10px 36px; border-radius: 24px; font-size: 14px; cursor: pointer;
+  font-family: inherit; letter-spacing: 2px;
+  transition: all 0.2s;
+}
+#rules-modal .rules-close:active { background: rgba(0,240,255,0.4); transform: scale(0.95); }
+
+/* ===== Mobile Settings Panel ===== */
+#mobile-settings {
+  position: absolute; bottom: 70px; left: 50%; transform: translateX(-50%);
+  z-index: 12;
+  display: flex; gap: 10px; align-items: center;
+  background: rgba(10,0,25,0.75);
+  border: 1px solid rgba(139,92,246,0.25);
+  border-radius: 20px;
+  padding: 8px 16px;
+  backdrop-filter: blur(6px);
+  font-size: 10px; color: rgba(255,255,255,0.5);
+  letter-spacing: 1px;
+  pointer-events: auto;
+}
+#mobile-settings label { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+#mobile-settings select, #mobile-settings input[type=range] {
+  background: rgba(0,0,0,0.5); color: var(--cyan); border: 1px solid rgba(0,240,255,0.3);
+  border-radius: 8px; padding: 2px 6px; font-family: inherit; font-size: 10px;
+}
+#mobile-settings input[type=range] { width: 60px; accent-color: var(--cyan); }
+
 /* ===== Game Over ===== */
 #game-over-overlay {
   position: absolute; inset: 0;
@@ -297,57 +500,103 @@ canvas { display: block; }
 }
 #game-over-overlay button:active { background: rgba(0,240,255,0.3); transform: scale(0.95); }
 
-/* Volume */
-#btn-volume {
-  position: absolute; top: 18px; left: 16px;
-  width: 38px; height: 38px; border-radius: 50%;
-  border: 1px solid rgba(139,92,246,0.4);
-  background: rgba(10,0,25,0.7);
-  color: #fff; font-size: 16px;
-  display: flex; align-items: center; justify-content: center;
-  cursor: pointer; z-index: 15;
-  backdrop-filter: blur(6px);
+/* Mobile: hide settings on desktop by default, show on touch devices */
+@media (hover: none) and (pointer: coarse) {
+  #mobile-settings { display: flex; }
 }
-#btn-volume:active { background: rgba(139,92,246,0.3); }
+@media (hover: hover) and (pointer: fine) {
+  #mobile-settings { display: none; }
+}
 </style>
 </head>
 <body>
 <div id="game-container">
   <canvas id="gameCanvas"></canvas>
   <div id="ui-overlay">
+    <!-- Top-Left: Volume + Pause + Rules -->
+    <div id="top-left-cluster">
+      <button class="top-btn" id="btn-volume" title="音量">🔊</button>
+      <button class="top-btn" id="btn-pause" title="暂停">⏯</button>
+      <button class="top-btn" id="btn-rules" title="规则">📖</button>
+    </div>
+
+    <!-- Score + Speed/Distance top-right -->
     <div id="score-display">0</div>
-    <button id="btn-volume">🔊</button>
+    <div id="speed-dist-display">
+      <div class="sd-row" id="sd-speed"><span>⚡</span><span class="sd-val" id="stat-speed">0</span></div>
+      <div class="sd-row" id="sd-dist"><span>📏</span><span class="sd-val" id="stat-dist">0</span><span>m</span></div>
+    </div>
+
+    <!-- Legend below buttons -->
+    <div id="legend">
+      <div class="leg-item"><span class="leg-dot meteor"></span> meteor 陨石</div>
+      <div class="leg-item"><span class="leg-dot toxin"></span> toxin 毒液</div>
+      <div class="leg-item"><span class="leg-dot score"></span> score 得分</div>
+      <div class="leg-item"><span class="leg-dot boost"></span> boost 加速带</div>
+      <div class="leg-item"><span class="leg-dot item"></span> item 道具</div>
+    </div>
+
+    <!-- Item bar left side -->
     <div id="item-bar">
       <div class="item-slot" data-index="0" title="道具槽1"></div>
       <div class="item-slot" data-index="1" title="道具槽2"></div>
       <div class="item-slot" data-index="2" title="道具槽3"></div>
     </div>
+
+    <!-- Active indicators -->
     <div id="indicator-area">
       <div class="indicator" id="ind-shield">🛡 SHIELD</div>
       <div class="indicator" id="ind-slowmo">⏱ SLOW</div>
       <div class="indicator" id="ind-magnet">🧲 MAGNET</div>
       <div class="indicator" id="ind-speedup">⚡ BOOST</div>
     </div>
+
+    <!-- Lives center-top -->
+    <div id="lives-display">
+      <span class="heart" data-index="0">❤️</span>
+      <span class="heart" data-index="1">❤️</span>
+      <span class="heart" data-index="2">❤️</span>
+    </div>
+
+    <!-- Joystick -->
     <div id="joystick-zone">
       <div id="joystick-hint">◄ DRAG TO STEER ►</div>
       <div id="joystick-dot"></div>
     </div>
+
+    <!-- Mobile Settings -->
+    <div id="mobile-settings">
+      <label>📱 方向
+        <select id="orient-select">
+          <option value="auto">自动</option>
+          <option value="portrait">竖屏</option>
+          <option value="landscape">横屏</option>
+        </select>
+      </label>
+      <label>🎮 灵敏度
+        <input type="range" id="gyro-sensitivity" min="0.3" max="2.5" step="0.1" value="1.0">
+      </label>
+    </div>
+
     <div id="screen-flash"></div>
     <div id="speed-bar-container"><div id="speed-bar"></div></div>
   </div>
 
+  <!-- Start Screen -->
   <div id="start-screen">
     <h1>TUBE RUNNER</h1>
     <div class="subtitle">管 道 跑 酷</div>
     <div class="tap-hint">TAP TO START</div>
   </div>
 
+  <!-- Tutorial Choice -->
   <div id="tutorial-choice">
     <h3>TUTORIAL?</h3>
     <button class="yes">📖 ENABLE</button>
     <button>⏭️ SKIP</button>
   </div>
 
+  <!-- Tutorial Modal -->
   <div id="tutorial-modal">
     <div class="tut-card">
       <div class="tut-icon" id="tut-icon">📱</div>
@@ -357,6 +606,44 @@ canvas { display: block; }
     </div>
   </div>
 
+  <!-- Pause Overlay -->
+  <div id="pause-overlay">
+    <h2>⏸ PAUSED</h2>
+    <button id="btn-resume">▶ RESUME</button>
+    <button id="btn-restart-pause">↺ RESTART</button>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rules-modal">
+    <div class="rules-card">
+      <div class="rules-title">📖 游戏规则</div>
+      <div class="rules-section">
+        <h4>🎯 目标</h4>
+        <p>在赛博管道中尽可能跑远，收集得分球，躲避障碍物。</p>
+      </div>
+      <div class="rules-section">
+        <h4>🎮 操作</h4>
+        <p>键盘 ← → / 手机摇杆 / 陀螺仪倾斜来旋转管道。</p>
+      </div>
+      <div class="rules-dots">
+        <div class="rd"><span class="rcolor" style="background:#FF1744;box-shadow:0 0 4px #FF1744"></span> 陨石=伤害</div>
+        <div class="rd"><span class="rcolor" style="background:#FF2D95;box-shadow:0 0 4px #FF2D95"></span> 毒液=减速</div>
+        <div class="rd"><span class="rcolor" style="background:#00F0FF;box-shadow:0 0 4px #00F0FF"></span> 光球=得分</div>
+        <div class="rd"><span class="rcolor" style="background:#FFD700;box-shadow:0 0 4px #FFD700"></span> 道具=拾取</div>
+      </div>
+      <div class="rules-section">
+        <h4>📦 道具</h4>
+        <p>🛡护盾 挡一次伤害 | ⏱迟滞 减速 | 🧲磁铁 吸分 | ⚡冲刺 加速+无敌</p>
+      </div>
+      <div class="rules-section">
+        <h4>❤️ 生命</h4>
+        <p>共3条命，受伤后短暂无敌。连续吃分触发COMBO加分！</p>
+      </div>
+      <button class="rules-close" id="btn-rules-close">GOT IT</button>
+    </div>
+  </div>
+
+  <!-- Game Over -->
   <div id="game-over-overlay">
     <h2>SYSTEM FAILURE</h2>
     <div class="death-msg" id="death-msg"></div>
@@ -368,58 +655,225 @@ canvas { display: block; }
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
+// ==================== EVENT HANDLERS (must run first) ====================
+let startScreenTriggered = false;
+
+document.getElementById('start-screen').addEventListener('click', (e) => {
+  if (startScreenTriggered) return;
+  startScreenTriggered = true;
+  try { AudioSys.ensureCtx(); } catch(ex) {}
+  document.getElementById('tutorial-choice').classList.add('show');
+});
+document.getElementById('start-screen').addEventListener('touchend', (e) => {
+  e.preventDefault();
+  if (startScreenTriggered) return;
+  startScreenTriggered = true;
+  try { AudioSys.ensureCtx(); } catch(ex) {}
+  document.getElementById('tutorial-choice').classList.add('show');
+});
+
+// Restart from game over
+document.getElementById('btn-restart').addEventListener('click', () => {
+  startScreenTriggered = false;
+  document.getElementById('start-screen').style.display = 'flex';
+  document.getElementById('game-over-overlay').classList.remove('show');
+  gameState = 'start'; AudioSys.switchTo('off');
+});
+
+// Tutorial choice buttons
+document.querySelectorAll('#tutorial-choice button').forEach(btn => {
+  btn.addEventListener('click', () => startGame(!btn.classList.contains('yes')));
+});
+
+// Tutorial "got it" button
+document.getElementById('tut-btn').addEventListener('click', () => {
+  document.getElementById('tutorial-modal').classList.remove('show');
+  gameStartTime += Date.now() - tutorialPauseStart;
+  gameState = 'playing'; lastTime = 0;
+});
+
+// Item slot clicks
+document.querySelectorAll('.item-slot').forEach((slot, i) => {
+  slot.addEventListener('click', () => useItem(i));
+  slot.addEventListener('touchend', (e) => { e.preventDefault(); useItem(i); });
+});
+
+// Volume button
+document.getElementById('btn-volume').addEventListener('click', () => {
+  volumeLevel = (volumeLevel+1)%3;
+  const v = volumeValues[volumeLevel];
+  AudioSys.setVolume(v);
+  document.getElementById('btn-volume').textContent = volumeIcons[volumeLevel];
+  if(v>0.01 && gameState==='playing') AudioSys.switchTo('playing');
+  else if(v<0.01) AudioSys.switchTo('off');
+});
+
+// Pause button
+document.getElementById('btn-pause').addEventListener('click', () => {
+  if (gameState === 'playing') pauseGame();
+  else if (gameState === 'paused') resumeGame();
+});
+
+// Rules button
+document.getElementById('btn-rules').addEventListener('click', () => {
+  document.getElementById('rules-modal').classList.add('show');
+});
+document.getElementById('btn-rules-close').addEventListener('click', () => {
+  document.getElementById('rules-modal').classList.remove('show');
+});
+
+// Pause overlay buttons
+document.getElementById('btn-resume').addEventListener('click', resumeGame);
+document.getElementById('btn-restart-pause').addEventListener('click', () => {
+  document.getElementById('pause-overlay').classList.remove('show');
+  isPaused = false;
+  startScreenTriggered = false;
+  document.getElementById('start-screen').style.display = 'flex';
+  document.getElementById('game-over-overlay').classList.remove('show');
+  gameState = 'start'; AudioSys.switchTo('off');
+});
+
+// Mobile settings
+document.getElementById('orient-select').addEventListener('change', (e) => {
+  orientationMode = e.target.value;
+  applyOrientation(orientationMode);
+});
+document.getElementById('gyro-sensitivity').addEventListener('input', (e) => {
+  gyroSensitivity = parseFloat(e.target.value);
+});
+
+// Prevent double-tap zoom
+document.addEventListener('dblclick', e => e.preventDefault());
+
 // ==================== CONSTANTS ====================
-const PIPE_RADIUS = 3.2;
+const PIPE_RADIUS = 5.0;
 const PIPE_SEG_LENGTH = 28;
-const PIPE_SEG_COUNT = 22;
+const PIPE_SEG_COUNT = 20;
 const PIPE_TOTAL_LENGTH = PIPE_SEG_COUNT * PIPE_SEG_LENGTH;
-const BALL_RADIUS = 0.55;
-const BALL_Y = -PIPE_RADIUS + BALL_RADIUS + 0.05; // Bottom of pipe ≈ -2.6
+const BALL_RADIUS = 0.35;
+const BALL_Y = -(PIPE_RADIUS - BALL_RADIUS);
 const BALL_Z = 8;
-const CAMERA_Z = BALL_Z - 6; // behind ball
-const CAMERA_Y = BALL_Y + 0.2; // nearly level with ball
-const BASE_SPEED = 20;
-const ROTATION_SPEED = 3.5;
-const COLLISION_Z_TOLERANCE = 1.6;
-const COLLISION_ANGLE_TOLERANCE = 0.55;
-const SCORE_ANGLE_TOLERANCE = 0.70;
+const CAMERA_Z = BALL_Z - 8;
+const CAMERA_Y = 0;
+const BASE_SPEED = 18;
+const ROTATION_SPEED = 4.5;
+const COLLISION_Z_TOLERANCE = 3.0;       // ↑ 2.0→3.0 — wider catch for fast-moving objects
+const COLLISION_ANGLE_TOLERANCE = 0.35;
+const COLLISION_ANGLE_BOOST = 0.55;      // boost strip wider arc tolerance
+const SCORE_ANGLE_TOLERANCE = 0.45;
 const MAX_INVENTORY = 3;
 const ITEM_DROP_CHANCE = 0.30;
 
-// Cyberpunk colors
-const COL_CYAN = 0x00F0FF;
-const COL_MAGENTA = 0xFF2D95;
-const COL_GOLD = 0xFFD700;
-const COL_PURPLE = 0x8B5CF6;
-const COL_RED = 0xFF1744;
-const COL_DARK_RED = 0x4A1010;
-const COL_WHITE = 0xEEEEEE;
+// Per-object Z half-extents for precise collision (ball radius 0.35 included)
+const OBJ_Z_EXTENT = {
+  meteor: 0.7 + BALL_RADIUS,   // cylinder height 1.4 → half 0.7
+  poison: 1.4 + BALL_RADIUS,   // plane height 2.8 → half 1.4
+  barrier: 3.0 + BALL_RADIUS,  // bar radius ~3.0
+  score:  0.7 + BALL_RADIUS,   // glow sphere radius 0.7
+  boost:  2.7 + BALL_RADIUS,   // panels at z=0,±1.2, each half-height 1.5 → max extent 1.2+1.5=2.7
+  item:   0.55 + BALL_RADIUS   // glow sphere radius 0.55
+};
+
+// Tunnel colors
+const TUNNEL_COLOR = 0x2A0A3A;
+const TUNNEL_EMISSIVE = 0x1A0525;
 
 // ==================== THREE.JS SETUP ====================
 const canvas = document.getElementById('gameCanvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.setClearColor(0x0a0015);
+renderer.setClearColor(TUNNEL_COLOR);
 
 const scene = new THREE.Scene();
-scene.fog = new THREE.Fog(0x0a0015, 50, 160);
+scene.fog = new THREE.Fog(TUNNEL_COLOR, 5, 120);
 
-const camera = new THREE.PerspectiveCamera(72, 1, 0.5, 180);
+const camera = new THREE.PerspectiveCamera(70, 1, 0.1, 200);
 camera.position.set(0, CAMERA_Y, CAMERA_Z);
-camera.lookAt(0, BALL_Y, BALL_Z + 1.5);
+camera.lookAt(0, 0, BALL_Z + 2);
 
-// Lights - darker base, neon accents
-scene.add(new THREE.AmbientLight(0x1a1030, 0.4));
-const dirLight = new THREE.DirectionalLight(0x664477, 0.5);
-dirLight.position.set(0, 6, -2);
+scene.add(new THREE.AmbientLight(0x332244, 0.8));
+const dirLight = new THREE.DirectionalLight(0x554466, 0.5);
+dirLight.position.set(0, 8, -4);
 scene.add(dirLight);
 
 const pointLights = [];
-for (let i = 0; i < 6; i++) {
-  const pl = new THREE.PointLight(0x992255, 0.4, 22);
-  pl.position.set(0, 0, i * 18 + 6);
+for (let i = 0; i < 4; i++) {
+  const pl = new THREE.PointLight(0x553366, 0.3, 45);
+  pl.position.set(0, 0, i * 30 + 10);
   scene.add(pl);
-  pointLights.push(pl);
+  pointLights.push({ light: pl, baseZ: i * 30 + 10 });
+}
+
+// ==================== SCENE GROUPS ====================
+const pipeGroup = new THREE.Group();
+scene.add(pipeGroup);
+const ballGroup = new THREE.Group();
+scene.add(ballGroup);
+
+// ==================== SINGLE LONG CYLINDER PIPE ====================
+const PIPE_LENGTH = 200;
+const pipeCylGeo = new THREE.CylinderGeometry(PIPE_RADIUS, PIPE_RADIUS, PIPE_LENGTH, 64, 1, true);
+const pipeCylMat = new THREE.MeshStandardMaterial({
+  color: 0x2A0A3A, roughness: 1.0, metalness: 0.0,
+  emissive: 0x2A0A3A, emissiveIntensity: 0.8,
+  side: THREE.DoubleSide,
+  depthWrite: false
+});
+const pipeCylinder = new THREE.Mesh(pipeCylGeo, pipeCylMat);
+pipeCylinder.rotation.x = -Math.PI / 2;
+pipeCylinder.position.z = PIPE_LENGTH / 2 - 30;
+pipeCylinder.renderOrder = 0;
+pipeGroup.add(pipeCylinder);
+
+// UV scroll texture
+const uvCanvas = document.createElement('canvas');
+uvCanvas.width = 256; uvCanvas.height = 1024;
+const uvCtx = uvCanvas.getContext('2d');
+function drawUVTexture() {
+  uvCtx.fillStyle = '#2A0A3A'; uvCtx.fillRect(0, 0, 256, 1024);
+  uvCtx.strokeStyle = 'rgba(60,20,50,0.3)';
+  uvCtx.lineWidth = 1;
+  for (let y = 0; y < 1024; y += 40) {
+    uvCtx.beginPath(); uvCtx.moveTo(0, y); uvCtx.lineTo(256, y); uvCtx.stroke();
+  }
+}
+drawUVTexture();
+const uvTexture = new THREE.CanvasTexture(uvCanvas);
+uvTexture.wrapS = THREE.RepeatWrapping;
+uvTexture.wrapT = THREE.RepeatWrapping;
+uvTexture.repeat.set(4, 4);
+pipeCylMat.map = uvTexture;
+pipeCylMat.needsUpdate = true;
+
+// ==================== 4 LONGITUDINAL LINES ====================
+const NUM_LONG_LINES = 4;
+const longLines = [];
+const longLineMat = new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.3, depthWrite: false, depthTest: true });
+const pipeNearZ = -30;
+const pipeFarZ = PIPE_LENGTH - 30;
+for (let i = 0; i < NUM_LONG_LINES; i++) {
+  const a = (i / NUM_LONG_LINES) * Math.PI * 2;
+  const points = [
+    new THREE.Vector3(PIPE_RADIUS * 0.97 * Math.cos(a), PIPE_RADIUS * 0.97 * Math.sin(a), pipeNearZ),
+    new THREE.Vector3(PIPE_RADIUS * 0.97 * Math.cos(a), PIPE_RADIUS * 0.97 * Math.sin(a), pipeFarZ)
+  ];
+  const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
+  const line = new THREE.Line(lineGeo, longLineMat);
+  line.renderOrder = 1;
+  pipeGroup.add(line);
+  longLines.push(line);
+}
+
+// ==================== RINGS EVERY 20m ====================
+const ringEveryM = 20;
+const numRings = Math.floor((pipeFarZ - pipeNearZ) / ringEveryM);
+const ringLineGeo = new THREE.TorusGeometry(PIPE_RADIUS, 0.05, 8, 56);
+const ringLineMat = new THREE.MeshBasicMaterial({ color: 0xAAAAAA, transparent: true, opacity: 0.2, depthWrite: false, depthTest: true });
+for (let r = 0; r <= numRings; r++) {
+  const ring = new THREE.Mesh(ringLineGeo, ringLineMat);
+  ring.position.z = pipeNearZ + r * ringEveryM;
+  ring.renderOrder = 1;
+  pipeGroup.add(ring);
 }
 
 // ==================== TEXTURE: DARK MATTE GRID ====================
@@ -429,8 +883,6 @@ function createGridTexture() {
   const ctx = c.getContext('2d');
   ctx.fillStyle = 'rgba(8,2,18,0.88)';
   ctx.fillRect(0, 0, 512, 256);
-
-  // Sparse dark red grid
   for (let y = 0; y < 256; y += 40) {
     ctx.strokeStyle = 'rgba(80,20,35,0.2)';
     ctx.lineWidth = 0.6;
@@ -441,7 +893,6 @@ function createGridTexture() {
     ctx.lineWidth = 0.6;
     ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke();
   }
-  // Sparse cyan nodes
   for (let y = 20; y < 256; y += 40) {
     for (let x = 20; x < 512; x += 40) {
       if (Math.random() > 0.6) {
@@ -458,128 +909,46 @@ function createGridTexture() {
 }
 const gridTexture = createGridTexture();
 
-// ==================== SCENE GROUPS ====================
-const pipeGroup = new THREE.Group();
-scene.add(pipeGroup);
-const ballGroup = new THREE.Group();
-scene.add(ballGroup);
-
 // ==================== BALL ====================
 const ballGeo = new THREE.SphereGeometry(BALL_RADIUS, 32, 32);
-const ballMat = new THREE.MeshStandardMaterial({
-  color: 0xCCEEFF, roughness: 0.12, metalness: 0.4,
-  emissive: 0x00CCFF, emissiveIntensity: 0.7
-});
+const ballMat = new THREE.MeshBasicMaterial({ color: 0x00FFFF, transparent: true, opacity: 1.0, depthWrite: false, depthTest: false });
 const ballMesh = new THREE.Mesh(ballGeo, ballMat);
+ballMesh.renderOrder = 100;
 ballMesh.position.set(0, BALL_Y, BALL_Z);
 ballGroup.add(ballMesh);
 
-// Ball core glow (inner bright)
-const coreGeo = new THREE.SphereGeometry(BALL_RADIUS * 0.55, 16, 16);
-const coreMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF });
-const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+const coreGeo = new THREE.SphereGeometry(BALL_RADIUS * 0.5, 16, 16);
+const coreMesh = new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0xFFFFFF, depthWrite: false, depthTest: false }));
+coreMesh.renderOrder = 101;
 ballMesh.add(coreMesh);
 
-// Ball outer glow
-const glowGeo = new THREE.SphereGeometry(BALL_RADIUS * 2.0, 20, 20);
-const glowMat = new THREE.MeshBasicMaterial({ color: 0x00CCFF, transparent: true, opacity: 0.12, depthWrite: false });
-const glowMesh = new THREE.Mesh(glowGeo, glowMat);
-ballMesh.add(glowMesh);
+const glowGeo = new THREE.SphereGeometry(BALL_RADIUS * 2.2, 20, 20);
+const glowMat = new THREE.MeshBasicMaterial({ color: 0x00FFFF, transparent: true, opacity: 0.14, depthWrite: false, depthTest: false });
+ballMesh.add(new THREE.Mesh(glowGeo, glowMat));
 
-// Ball magenta rim
-const rimGeo = new THREE.SphereGeometry(BALL_RADIUS * 1.25, 20, 20);
-const rimMat = new THREE.MeshBasicMaterial({ color: 0xFF2D95, transparent: true, opacity: 0.1, depthWrite: false });
-const rimMesh = new THREE.Mesh(rimGeo, rimMat);
-ballMesh.add(rimMesh);
-
-// Ball light
-const ballLight = new THREE.PointLight(0x00CCFF, 1.0, 8);
-ballMesh.add(ballLight);
-
-// Shield shell
-const shieldGeo = new THREE.SphereGeometry(BALL_RADIUS * 2.0, 20, 20);
-const shieldMat = new THREE.MeshBasicMaterial({ color: 0x00CCFF, transparent: true, opacity: 0, depthWrite: false });
+const shieldGeo = new THREE.SphereGeometry(BALL_RADIUS * 2.2, 20, 20);
+const shieldMat = new THREE.MeshBasicMaterial({ color: 0x00FFFF, transparent: true, opacity: 0, depthWrite: false, depthTest: false });
 const shieldMesh = new THREE.Mesh(shieldGeo, shieldMat);
+shieldMesh.renderOrder = 99;
 ballMesh.add(shieldMesh);
 
-// Ball trail
 const trailMeshes = [];
-for (let t = 0; t < 5; t++) {
-  const tGeo = new THREE.SphereGeometry(BALL_RADIUS * (0.8 - t * 0.12), 8, 8);
-  const tMat = new THREE.MeshBasicMaterial({ color: 0x00CCFF, transparent: true, opacity: 0.25 - t * 0.04, depthWrite: false });
-  const tMesh = new THREE.Mesh(tGeo, tMat);
-  tMesh.visible = false;
-  ballGroup.add(tMesh);
-  trailMeshes.push({ mesh: tMesh, offset: (t + 1) * 0.6 });
+for (let t = 0; t < 4; t++) {
+  const trGeo = new THREE.SphereGeometry(BALL_RADIUS * (0.75 - t * 0.14), 8, 8);
+  const trMat = new THREE.MeshBasicMaterial({ color: 0x00FFFF, transparent: true, opacity: 0.18 - t * 0.035, depthWrite: false, depthTest: false });
+  const trMesh = new THREE.Mesh(trGeo, trMat);
+  trMesh.renderOrder = 98;
+  trMesh.visible = false;
+  ballGroup.add(trMesh);
+  trailMeshes.push({ mesh: trMesh, offset: (t + 1) * 0.7 });
 }
 
 // ==================== PIPE SYSTEM ====================
-const wallMatTemplate = () => new THREE.MeshPhongMaterial({
-  map: gridTexture,
-  color: 0x3a1a30,
-  emissive: 0x1a0a18,
-  emissiveIntensity: 0.4,
-  specular: 0x553355,
-  shininess: 10,
-  side: THREE.BackSide
-});
-
-const ringMat = new THREE.MeshStandardMaterial({
-  color: 0x6a2838,
-  roughness: 0.35,
-  metalness: 0.7,
-  emissive: 0x331018,
-  emissiveIntensity: 0.6
-});
-
-const ringGeo = new THREE.TorusGeometry(PIPE_RADIUS, 0.12, 8, 48);
-
 function createPipeSegment() {
   const group = new THREE.Group();
-
-  // Wall
-  const wallGeo = new THREE.CylinderGeometry(PIPE_RADIUS, PIPE_RADIUS, PIPE_SEG_LENGTH, 40, 1, true);
-  const wall = new THREE.Mesh(wallGeo, wallMatTemplate());
-  wall.position.z = PIPE_SEG_LENGTH / 2;
-  wall.renderOrder = 1;
-  group.add(wall);
-
-  // Ring
-  const ring = new THREE.Mesh(ringGeo, ringMat);
-  ring.position.z = 0;
-  group.add(ring);
-
-  // Cyan node on ring (sparse)
-  for (let i = 0; i < 3; i++) {
-    const a = (i / 3) * Math.PI * 2 + Math.random() * 0.5;
-    const nodeGeo = new THREE.SphereGeometry(0.08, 4, 4);
-    const node = new THREE.Mesh(nodeGeo, new THREE.MeshBasicMaterial({ color: 0x00F0FF }));
-    node.position.set(PIPE_RADIUS * Math.cos(a), PIPE_RADIUS * Math.sin(a), 0);
-    group.add(node);
-    group.userData.ringNodes = group.userData.ringNodes || [];
-    group.userData.ringNodes.push(node);
-  }
-
-  // White convergence lines (from near to vanishing point)
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    const points = [
-      new THREE.Vector3(PIPE_RADIUS * 0.95 * Math.cos(a), PIPE_RADIUS * 0.95 * Math.sin(a), 0),
-      new THREE.Vector3(PIPE_RADIUS * 0.3 * Math.cos(a), PIPE_RADIUS * 0.3 * Math.sin(a), PIPE_SEG_LENGTH)
-    ];
-    const lineGeo = new THREE.BufferGeometry().setFromPoints(points);
-    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.35, depthWrite: false }));
-    line.renderOrder = 1;
-    group.add(line);
-  }
-
-  // Store
   group.userData = {
-    wall, ring,
     obstacles: [], items: [], scores: [],
-    fixedBaseZ: 0,  // never changes
-    index: 0,
-    lap: 0          // wrap cycle counter
+    fixedBaseZ: 0, index: 0, lap: 0
   };
   return group;
 }
@@ -597,33 +966,22 @@ for (let i = 0; i < PIPE_SEG_COUNT; i++) {
 
 // ==================== OBSTACLE / ITEM FACTORIES ====================
 function createMeteorMesh() {
-  const geo = new THREE.IcosahedronGeometry(0.7, 1);
-  const pos = geo.attributes.position;
-  for (let i = 0; i < pos.count; i++) {
-    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-    const len = Math.sqrt(x*x + y*y + z*z);
-    const s = 0.7 + Math.random() * 0.6;
-    pos.setXYZ(i, x/len * s, y/len * s, z/len * s);
+  const group = new THREE.Group();
+  const bodyGeo = new THREE.CylinderGeometry(0.6, 0.6, 1.4, 12);
+  const bodyMat = new THREE.MeshBasicMaterial({ color: 0xFF0000 });
+  const body = new THREE.Mesh(bodyGeo, bodyMat);
+  group.add(body);
+  for (let b = 0; b < 3; b++) {
+    const bandGeo = new THREE.TorusGeometry(0.62, 0.08, 6, 12);
+    const band = new THREE.Mesh(bandGeo, new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    band.position.y = -0.35 + b * 0.35;
+    group.add(band);
   }
-  geo.computeVertexNormals();
-  const mat = new THREE.MeshStandardMaterial({
-    color: 0xFF2222, roughness: 0.6, metalness: 0.25,
-    emissive: 0x660000, emissiveIntensity: 0.8
-  });
-  const mesh = new THREE.Mesh(geo, mat);
-  // Red glow
-  const glowGeo = new THREE.SphereGeometry(0.85, 8, 8);
-  const glow = new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0xFF4444, transparent: true, opacity: 0.25, depthWrite: false }));
-  mesh.add(glow);
-  // Black stripe bands
-  for (let b = 0; b < 2; b++) {
-    const bandGeo = new THREE.TorusGeometry(0.5 + b * 0.18, 0.08, 6, 12);
-    const band = new THREE.Mesh(bandGeo, new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.9, metalness: 0.1 }));
-    band.rotation.x = Math.random() * Math.PI;
-    band.rotation.y = Math.random() * Math.PI;
-    mesh.add(band);
-  }
-  return mesh;
+  const glowGeo = new THREE.SphereGeometry(0.9, 8, 8);
+  group.add(new THREE.Mesh(glowGeo, new THREE.MeshBasicMaterial({ color: 0xFF0000, transparent: true, opacity: 0.3, depthWrite: false })));
+  group.renderOrder = 3;
+  group.userData = { baseScale: 1, animPhase: Math.random() * Math.PI * 2 };
+  return group;
 }
 
 function createPoisonMesh() {
@@ -646,7 +1004,7 @@ function createBarrierMesh() {
   const group = new THREE.Group();
   const barCount = 5;
   for (let i = 0; i < barCount; i++) {
-    if (i === 2) continue; // gap
+    if (i === 2) continue;
     const angle = (i / barCount) * Math.PI * 2;
     const bx = PIPE_RADIUS * 0.4 * Math.cos(angle);
     const by = PIPE_RADIUS * 0.4 * Math.sin(angle);
@@ -667,30 +1025,47 @@ function createBarrierMesh() {
 
 function createScoreOrb() {
   const orb = new THREE.Group();
-  const coreGeo = new THREE.SphereGeometry(0.28, 16, 16);
-  orb.add(new THREE.Mesh(coreGeo, new THREE.MeshBasicMaterial({ color: 0xFFFFFF })));
-  const midGeo = new THREE.SphereGeometry(0.38, 12, 12);
-  orb.add(new THREE.Mesh(midGeo, new THREE.MeshBasicMaterial({ color: 0x00F0FF, transparent: true, opacity: 0.7, depthWrite: false })));
-  const outerGeo = new THREE.SphereGeometry(0.6, 8, 8);
-  orb.add(new THREE.Mesh(outerGeo, new THREE.MeshBasicMaterial({ color: 0x00F0FF, transparent: true, opacity: 0.3, depthWrite: false })));
+  orb.add(new THREE.Mesh(new THREE.SphereGeometry(0.25, 16, 16), new THREE.MeshBasicMaterial({ color: 0xFFFFFF })));
+  orb.add(new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 12), new THREE.MeshBasicMaterial({ color: 0x00FFFF, transparent: true, opacity: 0.8, depthWrite: false })));
+  orb.add(new THREE.Mesh(new THREE.SphereGeometry(0.7, 8, 8), new THREE.MeshBasicMaterial({ color: 0x00FFFF, transparent: true, opacity: 0.35, depthWrite: false })));
+  orb.userData = { baseScale: 1, animPhase: Math.random() * Math.PI * 2 };
   return orb;
 }
 
 function createBoostStrip() {
   const group = new THREE.Group();
-  for (let s = -1.0; s <= 1.0; s += 1.0) {
-    const geo = new THREE.PlaneGeometry(0.35, 2.5);
-    const mat = new THREE.MeshBasicMaterial({ color: s < 0 ? 0xFF2D95 : 0x00F0FF, transparent: true, opacity: 0.9, side: THREE.DoubleSide, depthWrite: false });
-    const strip = new THREE.Mesh(geo, mat);
-    strip.position.z = s;
-    group.add(strip);
-  }
+  const arcWidth = 0.4;
+  const panelHeight = 3.0;
+  const radius = PIPE_RADIUS * 0.97;
+  const zOffsets = [-1.2, 0, 1.2];
+
+  zOffsets.forEach(z => {
+    const geo = new THREE.CylinderGeometry(radius, radius, panelHeight, 8, 1, true, -arcWidth / 2, arcWidth);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0x00FFFF, transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false
+    });
+    const panel = new THREE.Mesh(geo, mat);
+    panel.rotation.x = Math.PI / 2;
+    panel.position.z = z;
+    group.add(panel);
+
+    const glowGeo = new THREE.CylinderGeometry(radius + 0.04, radius + 0.04, panelHeight + 0.4, 8, 1, true, -arcWidth / 2 - 0.08, arcWidth + 0.16);
+    const glowMat = new THREE.MeshBasicMaterial({
+      color: 0x00FFFF, transparent: true, opacity: 0.25, side: THREE.DoubleSide, depthWrite: false
+    });
+    const glow = new THREE.Mesh(glowGeo, glowMat);
+    glow.rotation.x = Math.PI / 2;
+    glow.position.z = z;
+    group.add(glow);
+  });
+
+  group.userData = { baseScale: 1, animPhase: Math.random() * Math.PI * 2 };
   return group;
 }
 
 function createItemMesh(subtype) {
   let mesh;
-  const size = 0.35; // bigger items
+  const size = 0.35;
   switch (subtype) {
     case 'shield':
       mesh = new THREE.Mesh(new THREE.CylinderGeometry(size, size, 0.22, 6),
@@ -770,9 +1145,16 @@ function spawnBurst(x, y, z, color, count, speed) {
 
 // ==================== GAME STATE ====================
 let gameState = 'start';
+let isPaused = false;
+let pauseStartTime = 0;
+let totalPausedTime = 0;
 let score = 0;
 let highScore = parseInt(localStorage.getItem('tuberunner_hs') || '0');
 let inventory = [];
+let gameStartTime = 0;
+let lives = 3;
+let invincible = false;
+let invincibilityTimer = 0;
 let scrollOffset = 0;
 let currentSpeed = BASE_SPEED;
 let pipeRotation = 0;
@@ -782,12 +1164,24 @@ let slowmoTimer = 0;
 let magnetTimer = 0;
 let speedupTimer = 0;
 let tutorialEnabled = false;
+let pickupEffects = [];
+let comboCount = 0;
+let comboTimer = 0;
+let cameraShake = 0;
+let gyroSensitivity = 1.0;
+let orientationMode = 'auto';
 let tutFlags = { gyro: false, meteor: false, poison: false, item: false, boost: false };
 try { Object.assign(tutFlags, JSON.parse(localStorage.getItem('tuberunner_tut') || '{}')); } catch(e) {}
 
 // ==================== COLLISION HELPERS ====================
 function normalizeAngle(a) { while(a>Math.PI)a-=Math.PI*2; while(a<-Math.PI)a+=Math.PI*2; return a; }
-function getBallLocalAngle() { return normalizeAngle(-Math.PI/2 - pipeRotation); }
+function getBallLocalAngle() { return normalizeAngle(-Math.PI/2 + ballInertiaAngle - pipeRotation); }
+
+// Per-object-type Z collision check — accounts for object mesh extent
+function objZOverlap(obj, objWorldZ) {
+  const extent = (OBJ_Z_EXTENT[obj.subtype] || OBJ_Z_EXTENT[obj.type]) || (1.5 + BALL_RADIUS);
+  return Math.abs(objWorldZ - BALL_Z) < extent;
+}
 
 // ==================== SEGMENT CONTENT ====================
 function clearSegmentContents(seg) {
@@ -803,19 +1197,24 @@ function generateSegmentContents(seg) {
   clearSegmentContents(seg);
   const density = getDifficultyDensity();
 
-  // Obstacles - density scales with difficulty
-  if (Math.random() < 0.22 * density) {
-    const count = (Math.random() < 0.15 * density && score > 800) ? 2 : 1;
+  const meteorRate = getMeteorSpawnRate();
+  if (Math.random() < meteorRate + density * 0.05) {
+    const count = (Math.random() < meteorRate * 0.6 && score > 300) ? 2 : 1;
     for (let c = 0; c < count; c++) {
       let subtype, mesh, size;
       const r = Math.random();
-      if (r < 0.55) { subtype = 'meteor'; mesh = createMeteorMesh(); size = 1.2; }
+      if (r < 0.70) { subtype = 'meteor'; mesh = createMeteorMesh(); size = 1.2; }
       else if (r < 0.88) { subtype = 'poison'; mesh = createPoisonMesh(); size = 1.4; }
       else { subtype = 'barrier'; mesh = createBarrierMesh(); size = 1.8; }
-      const angle = Math.random() * Math.PI * 2;
+      let angle;
+      if (subtype === 'meteor') {
+        const playerPathAngle = normalizeAngle(-Math.PI / 2 - pipeRotation);
+        angle = normalizeAngle(playerPathAngle + (Math.random() - 0.5) * 0.6);
+      } else {
+        angle = Math.random() * Math.PI * 2;
+      }
       const localZ = PIPE_SEG_LENGTH * (0.15 + Math.random() * 0.7);
-      // Early game: obstacles further out (closer to wall), late game: closer to center
-      const inwardFactor = 0.55 + (1 - Math.min(1, density / 2.5)) * 0.3;
+      const inwardFactor = 0.88 + Math.random() * 0.08;
       const r2 = PIPE_RADIUS * inwardFactor;
       mesh.position.set(r2*Math.cos(angle), r2*Math.sin(angle), localZ);
       if (subtype === 'poison') mesh.lookAt(new THREE.Vector3(0,0,localZ));
@@ -824,29 +1223,44 @@ function generateSegmentContents(seg) {
     }
   }
 
-  // Score orbs - more frequent, primary target
+  // Score orbs
   if (Math.random() < 0.6) {
     const orbCount = 3 + Math.floor(Math.random() * 6);
-    const baseAngle = Math.random() * Math.PI * 2;
+    const angles = [];
+    const zOffsets = [];
     for (let o = 0; o < orbCount; o++) {
+      let angle, z, attempts;
+      attempts = 0;
+      do {
+        angle = Math.random() * Math.PI * 2;
+        attempts++;
+      } while (attempts < 30 && angles.some(a => Math.abs(normalizeAngle(a - angle)) < 0.3));
+      angles.push(angle);
+      attempts = 0;
+      do {
+        z = PIPE_SEG_LENGTH * (0.05 + Math.random() * 0.9);
+        attempts++;
+      } while (attempts < 30 && zOffsets.some(z2 => Math.abs(z2 - z) < 2.0));
+      zOffsets.push(z);
       const orb = createScoreOrb();
-      const a = baseAngle + (o / orbCount) * Math.PI * 2;
-      const localZ = PIPE_SEG_LENGTH * (0.1 + (o / orbCount) * 0.8);
-      orb.position.set(PIPE_RADIUS * 0.75 * Math.cos(a), PIPE_RADIUS * 0.75 * Math.sin(a), localZ);
+      orb.position.set(PIPE_RADIUS * 0.92 * Math.cos(angle), PIPE_RADIUS * 0.92 * Math.sin(angle), z);
       seg.add(orb);
-      ud.scores.push({ mesh: orb, type:'score', angle: a, localZ, size:0.5, collected:false, active:true });
+      ud.scores.push({ mesh: orb, type:'score', angle, localZ: z, size:0.5, collected:false, active:true });
     }
   }
 
-  // Boost strip
+  // Boost strip — placed near player's path
   if (Math.random() < 0.25) {
-    const boostAngle = Math.random() * Math.PI * 2;
+    const playerPathAngle = normalizeAngle(-Math.PI / 2 - pipeRotation);
+    const boostAngle = normalizeAngle(playerPathAngle + (Math.random() - 0.5) * 0.6);
     const boost = createBoostStrip();
     const localZ = PIPE_SEG_LENGTH * (0.2 + Math.random() * 0.6);
-    boost.position.set(PIPE_RADIUS*0.82*Math.cos(boostAngle), PIPE_RADIUS*0.82*Math.sin(boostAngle), localZ);
-    boost.lookAt(new THREE.Vector3(0,0,localZ));
+    boost.position.set(0, 0, localZ);
+    boost.rotation.z = boostAngle;
     seg.add(boost);
-    ud.items.push({ mesh:boost, type:'boost', angle:boostAngle, localZ, size:1.0, active:true });
+    // Store panel Z offsets for precise collision checking
+    const panelZOffsets = [-1.2, 0, 1.2];
+    ud.items.push({ mesh:boost, type:'boost', angle:boostAngle, localZ, size:1.0, active:true, panelZOffsets });
   }
 
   // Item pickup
@@ -856,7 +1270,7 @@ function generateSegmentContents(seg) {
     const itemAngle = Math.random()*Math.PI*2;
     const localZ = PIPE_SEG_LENGTH * (0.25 + Math.random()*0.6);
     const itemMesh = createItemMesh(subtype);
-    itemMesh.position.set(PIPE_RADIUS*0.58*Math.cos(itemAngle), PIPE_RADIUS*0.58*Math.sin(itemAngle), localZ);
+    itemMesh.position.set(PIPE_RADIUS*0.88*Math.cos(itemAngle), PIPE_RADIUS*0.88*Math.sin(itemAngle), localZ);
     seg.add(itemMesh);
     ud.items.push({ mesh:itemMesh, type:'item', subtype, angle:itemAngle, localZ, size:0.6, active:true });
   }
@@ -864,28 +1278,28 @@ function generateSegmentContents(seg) {
 segments.forEach(seg => generateSegmentContents(seg));
 
 // ==================== GAME FLOW ====================
-// Recycling is now automatic via lap-based wrap detection (see game loop)
-
 function getDifficultySpeed() {
-  if (score < 600)  return BASE_SPEED * 0.7;  // easy intro
-  if (score < 2000) return BASE_SPEED * 0.9;
-  if (score < 5000) return BASE_SPEED * 1.15;
-  if (score < 10000) return BASE_SPEED * 1.45;
-  if (score < 20000) return BASE_SPEED * 1.8;
-  return BASE_SPEED * 2.2;
+  const elapsed = (Date.now() - gameStartTime - totalPausedTime) / 1000;
+  // Reduced speed: 1.6 + 0.02*elapsed (was 2.0 + 0.03*elapsed)
+  const speed = BASE_SPEED * (1.6 + 0.02 * elapsed);
+  return Math.min(speed, BASE_SPEED * 3.2); // max reduced from 4.0→3.2 (~57.6 instead of 72)
 }
 
 function getDifficultyDensity() {
-  if (score < 600)  return 0.4;   // sparse obstacles
-  if (score < 2000) return 0.7;
-  if (score < 5000) return 1.0;
-  if (score < 10000) return 1.4;
-  if (score < 20000) return 1.8;
-  return 2.3;
+  const elapsed = (Date.now() - gameStartTime - totalPausedTime) / 1000;
+  return 0.5 + elapsed * 0.008;
+}
+
+function getMeteorSpawnRate() {
+  const elapsed = (Date.now() - gameStartTime - totalPausedTime) / 1000;
+  return 0.20 + elapsed * 0.006;
 }
 
 function triggerGameOver(reason) {
   gameState = 'gameover';
+  isPaused = false;
+  invincible = false; invincibilityTimer = 0;
+  ballMat.opacity = 1.0;
   AudioSys.sfx('gameover');
   AudioSys.switchTo('off');
   if (score > highScore) { highScore = score; localStorage.setItem('tuberunner_hs', highScore); }
@@ -899,6 +1313,26 @@ function triggerGameOver(reason) {
 function addScore(pts) {
   score += pts;
   document.getElementById('score-display').textContent = score;
+}
+
+// ==================== PAUSE / RESUME ====================
+function pauseGame() {
+  if (gameState !== 'playing') return;
+  isPaused = true;
+  pauseStartTime = Date.now();
+  gameState = 'paused';
+  document.getElementById('pause-overlay').classList.add('show');
+  document.getElementById('btn-pause').textContent = '▶';
+}
+
+function resumeGame() {
+  if (gameState !== 'paused') return;
+  isPaused = false;
+  totalPausedTime += Date.now() - pauseStartTime;
+  gameState = 'playing';
+  lastTime = 0;
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('btn-pause').textContent = '⏯';
 }
 
 // ==================== SCORE POPUP (CSS) ====================
@@ -918,6 +1352,22 @@ function flashScreen(type) {
   flash.className = type;
   flash.style.opacity = '1';
   setTimeout(() => { flash.style.opacity = '0'; }, 150);
+}
+
+function showComboPopup(count, customText, customColor) {
+  const el = document.createElement('div');
+  el.className = 'combo-popup';
+  if (customText) {
+    el.textContent = customText;
+    if (customColor) { el.style.color = customColor; el.style.textShadow = `0 0 12px ${customColor}, 0 0 30px ${customColor}`; }
+  } else {
+    el.textContent = count >= 10 ? `🔥 COMBO x${count}!` : `COMBO x${count}!`;
+  }
+  const rect = canvas.getBoundingClientRect();
+  el.style.left = (rect.width / 2 - 80) + 'px';
+  el.style.top = (rect.height / 2 - 40) + 'px';
+  document.getElementById('ui-overlay').appendChild(el);
+  setTimeout(() => el.remove(), 1000);
 }
 
 function scorePulse() {
@@ -951,14 +1401,12 @@ function collectItem(subtype) {
   if (inventory.length >= MAX_INVENTORY) return;
   inventory.push(subtype);
   updateItemDisplay();
-  // Flash the newly filled slot
   const slotIdx = inventory.length - 1;
   const slots = document.querySelectorAll('.item-slot');
   if (slots[slotIdx]) { slots[slotIdx].classList.add('flash'); setTimeout(() => slots[slotIdx].classList.remove('flash'), 400); }
   AudioSys.sfx('item');
   const colorMap = { shield: 0x44AAFF, slowmo: 0x9944DD, magnet: 0xDD44AA, speedup: 0xFFCC00 };
-  spawnBurst(0, BALL_Y, BALL_Z, colorMap[subtype] || 0xFFFFFF, 20, 2.5);
-  // Show popup
+  spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, colorMap[subtype] || 0xFFFFFF, 20, 2.5);
   const rect = canvas.getBoundingClientRect();
   showScorePopup(rect.width/2, rect.height/2 - 40, subtype.toUpperCase(), '#FFD700');
   if (tutorialEnabled && !tutFlags.item) {
@@ -977,9 +1425,18 @@ function updateItemDisplay() {
   });
 }
 
+function updateLivesDisplay() {
+  document.querySelectorAll('.heart').forEach((el, i) => {
+    el.classList.toggle('lost', i >= lives);
+    el.textContent = i < lives ? '❤️' : '🖤';
+  });
+}
+
 function saveTutFlags() { localStorage.setItem('tuberunner_tut', JSON.stringify(tutFlags)); }
+let tutorialPauseStart = 0;
 function showTutorial(icon, title, text) {
   gameState = 'tutorial';
+  tutorialPauseStart = Date.now();
   document.getElementById('tut-icon').textContent = icon;
   document.getElementById('tut-title').textContent = title;
   document.getElementById('tut-text').textContent = text;
@@ -1003,7 +1460,7 @@ const AudioSys = {
   _tone(freq,dur,type,vol,st){ if(!this.ctx)return; const o=this.ctx.createOscillator(),e=this.ctx.createGain(); o.type=type; o.frequency.value=freq; const s=st||this.ctx.currentTime; e.gain.setValueAtTime(vol,s); e.gain.exponentialRampToValueAtTime(0.001,s+dur*0.7); o.connect(e); e.connect(this.sfxGain); o.start(s); o.stop(s+dur); },
   startDrone(){ this.stopDrone(); if(!this.ctx)return; this.droneGain=this.ctx.createGain(); this.droneGain.gain.value=0.07; this.droneGain.connect(this.musicGain); this.droneOsc=this.ctx.createOscillator(); this.droneOsc.type='sawtooth'; this.droneOsc.frequency.value=45; this.droneOsc.connect(this.droneGain); this.droneOsc.start(); },
   stopDrone(){ if(this.droneOsc){try{this.droneOsc.stop();}catch(e){} this.droneOsc=null;} if(this.droneGain){this.droneGain.disconnect(); this.droneGain=null;} },
-  updateDrone(r){ if(this.droneOsc&&this.droneGain){ this.droneOsc.frequency.setTargetAtTime(45+r*40,this.ctx.currentTime,0.3); this.droneGain.gain.setTargetAtTime(0.05+r*0.06,this.ctx.currentTime,0.3); } },
+  updateDrone(r){ if(this.droneOsc&&this.droneGain){ this.droneOsc.frequency.setTargetAtTime(45+r*55,this.ctx.currentTime,0.3); this.droneGain.gain.setTargetAtTime(0.06+r*0.1,this.ctx.currentTime,0.3); } },
   switchTo(m){ this.ensureCtx(); this.mode=m; if(m==='playing'){ this.musicGain.gain.setTargetAtTime(0.3,this.ctx.currentTime,0.2); this.startDrone(); }else{ this.musicGain.gain.setTargetAtTime(0,this.ctx.currentTime,0.5); this.stopDrone(); } },
   setVolume(v){ this.volume=v; if(this.masterGain)this.masterGain.gain.setTargetAtTime(v,this.ctx.currentTime,0.1); }
 };
@@ -1011,14 +1468,6 @@ const AudioSys = {
 let volumeLevel = 2;
 const volumeValues = [0, 0.2, 0.45];
 const volumeIcons = ['🔇', '🔈', '🔊'];
-document.getElementById('btn-volume').addEventListener('click', () => {
-  volumeLevel = (volumeLevel+1)%3;
-  const v = volumeValues[volumeLevel];
-  AudioSys.setVolume(v);
-  document.getElementById('btn-volume').textContent = volumeIcons[volumeLevel];
-  if(v>0.01 && gameState==='playing') AudioSys.switchTo('playing');
-  else if(v<0.01) AudioSys.switchTo('off');
-});
 
 // ==================== INPUT ====================
 let joystickActive = false, joystickStartX = 0, joystickDelta = 0;
@@ -1048,12 +1497,23 @@ let gyroAvailable = false, gyroGamma = 0;
 window.addEventListener('deviceorientation', (e) => { if(e.gamma!==null){ gyroAvailable=true; gyroGamma=e.gamma; } });
 
 const keys = {};
-window.addEventListener('keydown', e => { keys[e.key]=true; });
+window.addEventListener('keydown', e => {
+  keys[e.key]=true;
+  // Pause with Escape or Space
+  if (e.key === 'Escape' || e.key === ' ') {
+    e.preventDefault();
+    if (gameState === 'playing') pauseGame();
+    else if (gameState === 'paused') resumeGame();
+  }
+});
 window.addEventListener('keyup', e => { keys[e.key]=false; });
 
 function processInput(dt) {
   let inputValue = 0;
-  if (gyroAvailable && Math.abs(gyroGamma) > 3) inputValue = Math.max(-ROTATION_SPEED, Math.min(ROTATION_SPEED, (gyroGamma/40)*ROTATION_SPEED));
+  // Gyro with adjustable sensitivity
+  if (gyroAvailable && Math.abs(gyroGamma) > 2) {
+    inputValue = Math.max(-ROTATION_SPEED, Math.min(ROTATION_SPEED, (gyroGamma/30)*ROTATION_SPEED * gyroSensitivity));
+  }
   if (joystickActive) inputValue = (joystickDelta/90)*ROTATION_SPEED;
   if (keys['ArrowLeft']||keys['a']) inputValue = ROTATION_SPEED;
   if (keys['ArrowRight']||keys['d']) inputValue = -ROTATION_SPEED;
@@ -1062,8 +1522,27 @@ function processInput(dt) {
   pipeGroup.rotation.z = pipeRotation;
 }
 
+// ==================== ORIENTATION ====================
+function applyOrientation(mode) {
+  if (!document.fullscreenEnabled) return;
+  try {
+    if (mode === 'portrait') {
+      screen.orientation.lock('portrait').catch(() => {});
+    } else if (mode === 'landscape') {
+      screen.orientation.lock('landscape').catch(() => {});
+    } else {
+      screen.orientation.unlock();
+    }
+  } catch(e) {}
+}
+
 // ==================== GAME LOOP ====================
 let lastTime = 0, lastSpeedLineTime = 0, ballBobPhase = 0;
+let ballInertiaAngle = 0, ballInertiaVel = 0;
+let prevPipeRotation = 0;
+// Track previous ball Z-extent for CCD (frame-skip detection)
+let prevBallFrontZ = BALL_Z;
+let prevBallBackZ = BALL_Z;
 
 function update(timestamp) {
   if (!lastTime) lastTime = timestamp;
@@ -1072,6 +1551,8 @@ function update(timestamp) {
   lastTime = timestamp;
 
   if (gameState === 'playing') {
+    if (isPaused) return; // safety — shouldn't happen
+
     processInput(dt);
 
     // Timers
@@ -1079,16 +1560,49 @@ function update(timestamp) {
     if (magnetTimer > 0) { magnetTimer = Math.max(0, magnetTimer - dt*1000); if(magnetTimer<=0) document.getElementById('ind-magnet').style.display='none'; }
     if (speedupTimer > 0) { speedupTimer = Math.max(0, speedupTimer - dt*1000); if(speedupTimer<=0) document.getElementById('ind-speedup').style.display='none'; }
 
+    // Invincibility
+    if (invincible) {
+      invincibilityTimer = Math.max(0, invincibilityTimer - dt * 1000);
+      ballMat.opacity = Math.floor(invincibilityTimer / 150) % 2 === 0 ? 0.3 : 1.0;
+      if (invincibilityTimer <= 0) {
+        invincible = false;
+        ballMat.opacity = 1.0;
+      }
+    }
+
+    // Combo timer
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) { comboCount = 0; }
+    }
+
+    // Camera shake decay
+    if (cameraShake > 0.001) {
+      cameraShake *= Math.exp(-8 * dt);
+      camera.position.x = (Math.random() - 0.5) * cameraShake;
+      camera.position.y = (Math.random() - 0.5) * cameraShake;
+    } else if (cameraShake > 0) {
+      cameraShake = 0;
+      camera.position.set(0, 0, CAMERA_Z);
+    }
+
     let effectiveSpeed = getDifficultySpeed();
     if (slowmoTimer > 0) effectiveSpeed *= 0.5;
-    if (speedupTimer > 0) effectiveSpeed *= 2.0;
+    if (speedupTimer > 0) effectiveSpeed *= 2.5;
     currentSpeed = effectiveSpeed;
 
-    // Speed indicator bar
-    const speedPct = Math.min(100, ((effectiveSpeed - BASE_SPEED * 0.7) / (BASE_SPEED * 1.5)) * 100);
-    document.getElementById('speed-bar').style.width = speedPct + '%';
+    // Update stats (enhanced display)
+    document.getElementById('stat-speed').textContent = Math.round(effectiveSpeed);
+    document.getElementById('stat-dist').textContent = Math.round(scrollOffset);
 
-    // Scroll — clean wrap-around, no baseZ mutation
+    // Speed indicator bar — adjusted for new speed range
+    const minSpeed = BASE_SPEED * 1.6;
+    const maxSpeed = BASE_SPEED * 3.2;
+    const speedPct = Math.min(100, ((effectiveSpeed - minSpeed) / (maxSpeed - minSpeed)) * 100);
+    document.getElementById('speed-bar').style.width = Math.max(0, speedPct) + '%';
+
+    // Scroll
+    const prevScrollOffset = scrollOffset;
     scrollOffset += effectiveSpeed * dt;
     const totalLen = PIPE_TOTAL_LENGTH;
 
@@ -1096,13 +1610,11 @@ function update(timestamp) {
       const ud = seg.userData;
       const rawZ = ud.fixedBaseZ - scrollOffset;
 
-      // Wrap position into visible window [ -SEG_LENGTH, totalLen ]
       let posZ = rawZ;
       while (posZ < -PIPE_SEG_LENGTH) posZ += totalLen;
       while (posZ >= totalLen) posZ -= totalLen;
       seg.position.z = posZ;
 
-      // Detect wrap to regenerate content (when lap changes)
       const newLap = Math.floor((rawZ + PIPE_SEG_LENGTH * 0.5) / totalLen);
       if (newLap !== ud.lap) {
         ud.lap = newLap;
@@ -1115,67 +1627,162 @@ function update(timestamp) {
       ud.scores.forEach(o => { o.worldZ = posZ + o.localZ; });
     });
 
+    // CCD helpers: ball's Z-range this frame
+    const ballFrontZ = BALL_Z + BALL_RADIUS;
+    const ballBackZ = BALL_Z - BALL_RADIUS;
+    // The ball moved (scrollOffset - prevScrollOffset) forward relative to objects
+    const scrollDelta = scrollOffset - prevScrollOffset;
+    // Objects moved toward ball by scrollDelta. So the effective ball sweep range:
+    const sweepMinZ = BALL_Z - BALL_RADIUS - scrollDelta; // where objects could have been hit at frame start
+    const sweepMaxZ = BALL_Z + BALL_RADIUS;
+
     // Collision detection
     const ballLocalAngle = getBallLocalAngle();
+
     for (const seg of segments) {
       const ud = seg.userData;
 
+      // --- Obstacles ---
       for (const obj of ud.obstacles) {
         if (!obj.active) continue;
-        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE) continue;
+        // Use sweep test: check if object was between sweepMinZ and sweepMaxZ
+        const extent = OBJ_Z_EXTENT[obj.subtype] || 1.5;
+        if (obj.worldZ > sweepMaxZ + extent || obj.worldZ < sweepMinZ - extent) continue;
+        // Also check static tolerance as fallback
+        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE + extent) continue;
         if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= COLLISION_ANGLE_TOLERANCE) continue;
 
-        if (shieldActive) {
-          shieldActive = false; shieldMat.opacity = 0; shieldMesh.visible = false;
-          document.getElementById('ind-shield').style.display = 'none';
+        if (obj.subtype === 'meteor' || obj.subtype === 'barrier') {
+          if (invincible) continue;
+
+          if (shieldActive) {
+            shieldActive = false; shieldMat.opacity = 0; shieldMesh.visible = false;
+            document.getElementById('ind-shield').style.display = 'none';
+            obj.active = false; if(obj.mesh) obj.mesh.visible = false;
+            spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 0x00CCFF, 30, 3.5);
+            AudioSys.sfx('hit');
+            flashScreen('cyan');
+            continue;
+          }
+
+          lives--;
+          updateLivesDisplay();
           obj.active = false; if(obj.mesh) obj.mesh.visible = false;
-          spawnBurst(0, BALL_Y, BALL_Z, 0x00CCFF, 30, 3.5);
+          spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 0xFF1744, 40, 6);
           AudioSys.sfx('hit');
-          flashScreen('cyan');
+          flashScreen('red');
+          cameraShake = 0.3;
+
+          if (lives <= 0) {
+            triggerGameOver(obj.subtype === 'barrier' ? 'BARRIER IMPACT' : 'METEOR COLLISION');
+            return;
+          }
+
+          invincible = true;
+          invincibilityTimer = 1500;
+
         } else if (obj.subtype === 'poison') {
           slowmoTimer = Math.max(slowmoTimer, 2000);
           document.getElementById('ind-slowmo').style.display = 'block';
           obj.active = false; if(obj.mesh) obj.mesh.visible = false;
-          spawnBurst(0, BALL_Y, BALL_Z, 0xFF2D95, 18, 2);
+          spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 0xFF2D95, 18, 2);
           if (tutorialEnabled && !tutFlags.poison) { tutFlags.poison = true; saveTutFlags(); showTutorial('💀', 'TOXIN DETECTED', '毒液会大幅减速。旋转管道把它甩开！'); }
-        } else {
-          spawnBurst(0, BALL_Y, BALL_Z, 0xFF1744, 40, 6);
-          triggerGameOver(obj.subtype === 'barrier' ? 'BARRIER IMPACT' : 'METEOR COLLISION');
-          return;
         }
       }
 
+      // --- Items (boost + pickups) ---
       for (const obj of ud.items) {
         if (!obj.active) continue;
-        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE) continue;
-        if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= COLLISION_ANGLE_TOLERANCE) continue;
-        obj.active = false; if(obj.mesh) obj.mesh.visible = false;
 
+        // Boost strip: check each panel's Z position
         if (obj.type === 'boost') {
-          speedupTimer = Math.max(speedupTimer, 1500);
+          let hitPanel = false;
+          const panelOffsets = obj.panelZOffsets || [0];
+          for (const pz of panelOffsets) {
+            const panelWorldZ = obj.worldZ + pz;
+            const panelExtent = 1.5 + BALL_RADIUS; // panel half-height + ball radius
+            if (Math.abs(panelWorldZ - BALL_Z) < panelExtent) {
+              // Also check sweep
+              if (panelWorldZ >= sweepMinZ - 1.5 && panelWorldZ <= sweepMaxZ + 1.5) {
+                hitPanel = true;
+                break;
+              }
+            }
+          }
+          if (!hitPanel) continue;
+          // Wider angle tolerance for boost strips (arc ±0.2 + ball)
+          if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= COLLISION_ANGLE_BOOST) continue;
+
+          obj.active = false;
+          if(obj.mesh) {
+            // Spawn dissipate particles at the boost strip position
+            const bx = PIPE_RADIUS * 0.97 * Math.cos(obj.angle);
+            const by = PIPE_RADIUS * 0.97 * Math.sin(obj.angle);
+            const bz = obj.worldZ;
+            spawnBurst(bx, by, bz, 0x00F0FF, 25, 4);
+            pickupEffects.push({ mesh: obj.mesh, life: 0.5, baseScale: obj.mesh.scale.x || 1 });
+            obj.mesh = null;
+          }
+
+          speedupTimer = Math.max(speedupTimer, 3500);
           document.getElementById('ind-speedup').style.display = 'block';
-          spawnBurst(0, BALL_Y, BALL_Z, 0x00F0FF, 25, 4);
+          spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 0x00F0FF, 35, 5);
           AudioSys.sfx('boost');
           flashScreen('cyan');
-          if (tutorialEnabled && !tutFlags.boost) { tutFlags.boost = true; saveTutFlags(); showTutorial('⚡', 'BOOST ZONE', '加速带让你短暂2倍速+无敌，冲刺突破！'); }
+          cameraShake = 0.15;
+          showComboPopup(0, '⚡ BOOST!', '#00FFFF');
+          if (tutorialEnabled && !tutFlags.boost) { tutFlags.boost = true; saveTutFlags(); showTutorial('⚡', 'BOOST ZONE', '加速带让你短暂2.5倍速，冲刺突破！'); }
+
         } else if (obj.type === 'item') {
+          // Item pickup — use per-object Z extent
+          const itemExtent = OBJ_Z_EXTENT['item'];
+          if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE + itemExtent) continue;
+          // CCD sweep check
+          if (obj.worldZ < sweepMinZ - itemExtent || obj.worldZ > sweepMaxZ + itemExtent) continue;
+          if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= COLLISION_ANGLE_TOLERANCE) continue;
+
+          obj.active = false;
+          if(obj.mesh) {
+            pickupEffects.push({ mesh: obj.mesh, life: 0.5, baseScale: obj.mesh.scale.x || 1 });
+            obj.mesh = null;
+          }
           collectItem(obj.subtype);
         }
       }
 
+      // --- Scores ---
       for (const obj of ud.scores) {
         if (!obj.active || obj.collected) continue;
-        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE) continue;
+        // Use per-object Z extent (score orb glow radius 0.7)
+        const scoreExtent = OBJ_Z_EXTENT['score'];
+        if (Math.abs(obj.worldZ - BALL_Z) > COLLISION_Z_TOLERANCE + scoreExtent) continue;
+        // CCD sweep check
+        if (obj.worldZ < sweepMinZ - scoreExtent || obj.worldZ > sweepMaxZ + scoreExtent) continue;
         if (Math.abs(normalizeAngle(obj.angle - ballLocalAngle)) >= SCORE_ANGLE_TOLERANCE) continue;
+
         obj.collected = true; obj.active = false;
-        if(obj.mesh) obj.mesh.visible = false;
-        addScore(10); scorePulse();
-        spawnParticle(0, BALL_Y, BALL_Z, 0x00F0FF, 1.5);
+        if(obj.mesh) {
+          // Spawn dissipate effect: bright flash particles at orb position
+          const ox = PIPE_RADIUS * 0.92 * Math.cos(obj.angle);
+          const oy = PIPE_RADIUS * 0.92 * Math.sin(obj.angle);
+          const oz = obj.worldZ;
+          spawnBurst(ox, oy, oz, 0x00FFFF, 15, 3);
+          spawnBurst(ox, oy, oz, 0xFFFFFF, 8, 2);
+          pickupEffects.push({ mesh: obj.mesh, life: 0.5, baseScale: obj.mesh.scale.x || 1 });
+          obj.mesh = null;
+        }
+        comboCount++; comboTimer = 0.8;
+        const pts = 10 + Math.floor(comboCount / 5) * 5;
+        addScore(pts); scorePulse();
+        spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 0x00F0FF, 10, 2);
         AudioSys.sfx('score');
-        // Score popup
         const rect = canvas.getBoundingClientRect();
         const cx = rect.width/2, cy = rect.height/2;
-        showScorePopup(cx + (Math.random()-0.5)*40, cy - 30 + (Math.random()-0.5)*30, '+10');
+        showScorePopup(cx + (Math.random()-0.5)*40, cy - 30 + (Math.random()-0.5)*30, '+' + pts);
+        if (comboCount >= 3 && comboCount % 3 === 0) {
+          showComboPopup(comboCount);
+          spawnBurst(ballMesh.position.x, ballMesh.position.y, ballMesh.position.z, 0xFFD700, 8, 3);
+        }
       }
     }
 
@@ -1188,63 +1795,97 @@ function update(timestamp) {
           if (zDist < 9) {
             const scoreAngle = normalizeAngle(obj.angle - ballLocalAngle);
             obj.angle -= scoreAngle * Math.min(1, (1-zDist/9)*2) * dt * 3.5;
-            if (obj.mesh) { const r = PIPE_RADIUS*0.78; obj.mesh.position.x=r*Math.cos(obj.angle); obj.mesh.position.y=r*Math.sin(obj.angle); }
+            if (obj.mesh) { const r = PIPE_RADIUS*0.90; obj.mesh.position.x=r*Math.cos(obj.angle); obj.mesh.position.y=r*Math.sin(obj.angle); }
           }
         }
       }
     }
 
-    // Ball animation
-    ballBobPhase += dt * effectiveSpeed * 0.5;
-    ballMesh.position.y = BALL_Y + Math.sin(ballBobPhase) * 0.08;
+    // Ball angular inertia
+    const rotationDelta = pipeRotation - prevPipeRotation;
+    prevPipeRotation = pipeRotation;
+    ballInertiaVel -= rotationDelta * 2.5;
+    ballInertiaVel += (-ballInertiaAngle * 15 - ballInertiaVel * 5) * dt;
+    ballInertiaAngle += ballInertiaVel * dt;
+    ballInertiaAngle = Math.max(-0.6, Math.min(0.6, ballInertiaAngle));
+    const ballWallR = PIPE_RADIUS - BALL_RADIUS;
+    const ballWorldAngle = -Math.PI / 2 + ballInertiaAngle;
+    ballMesh.position.x = ballWallR * Math.cos(ballWorldAngle);
+    ballMesh.position.y = ballWallR * Math.sin(ballWorldAngle);
+    ballMesh.position.z = BALL_Z;
     ballMesh.rotation.x += dt * effectiveSpeed * 0.85;
-    // Glow pulse with speed
-    glowMat.opacity = 0.08 + (effectiveSpeed / BASE_SPEED) * 0.06;
-    rimMat.opacity = 0.06 + (effectiveSpeed / BASE_SPEED) * 0.05;
+    glowMat.opacity = 0.1 + (effectiveSpeed / BASE_SPEED) * 0.06;
+
+    // CCD tracking for next frame
+    prevBallFrontZ = ballFrontZ;
+    prevBallBackZ = ballBackZ;
 
     // Ball trail
     trailMeshes.forEach((t, i) => {
-      t.mesh.position.z = BALL_Z - t.offset * (effectiveSpeed / BASE_SPEED);
-      t.mesh.position.y = BALL_Y;
-      t.mesh.material.opacity = (0.2 - i*0.03) * (effectiveSpeed / BASE_SPEED);
-      t.mesh.visible = true;
+      t.mesh.position.z = BALL_Z + t.offset * (effectiveSpeed / BASE_SPEED);
+      t.mesh.position.x = ballMesh.position.x * (1 - i * 0.15);
+      t.mesh.position.y = ballMesh.position.y * (1 - i * 0.15);
+      t.mesh.material.opacity = (0.15 - i*0.025) * Math.min(1, effectiveSpeed / BASE_SPEED);
+      t.mesh.visible = effectiveSpeed > BASE_SPEED * 0.3;
     });
 
+    // Score orb rotation
+    segments.forEach(seg => {
+      seg.userData.scores.forEach(o => {
+        if (o.mesh && o.mesh.rotation) o.mesh.rotation.y += dt * Math.PI / 2;
+      });
+    });
+
+    // UV scroll
+    if (uvTexture) {
+      uvTexture.offset.y = (uvTexture.offset.y + effectiveSpeed * dt * 0.02) % 1;
+    }
+
     // Drone
-    AudioSys.updateDrone((effectiveSpeed - BASE_SPEED) / BASE_SPEED);
+    AudioSys.updateDrone((effectiveSpeed - BASE_SPEED * 1.6) / (BASE_SPEED * 1.6));
 
     // Speed lines
-    if (timestamp - lastSpeedLineTime > 90 - (effectiveSpeed - BASE_SPEED) * 3) {
+    if (timestamp - lastSpeedLineTime > Math.max(20, 100 - (effectiveSpeed - BASE_SPEED * 1.5) * 3)) {
       lastSpeedLineTime = timestamp;
       spawnSpeedLine();
     }
 
     // Point lights
+    const speedRatio = (effectiveSpeed - BASE_SPEED * 1.6) / (BASE_SPEED * 1.6);
+    const pulse = 0.15 + Math.max(0, speedRatio) * 0.25 + Math.sin(timestamp * 0.003) * 0.05;
     pointLights.forEach((pl, i) => {
-      pl.position.z = BALL_Z + i*16 - (scrollOffset % 80);
-      pl.intensity = 0.2 + 0.2 * (1 - Math.abs(pl.position.z - BALL_Z) / 45);
+      pl.light.intensity = pulse;
+      pl.light.position.z = pl.baseZ - (scrollOffset % (PIPE_TOTAL_LENGTH));
     });
 
-    // Ring pulse
-    ringMat.emissiveIntensity = 0.2 + Math.sin(timestamp*0.003) * 0.1;
+  } else if (gameState === 'paused') {
+    // Still render but don't update game logic
+    // Keep rendering the current frame
+    processInput(0); // no input processing when paused
+    // Don't update scroll, timers, etc.
 
   } else if (gameState === 'start' || gameState === 'gameover') {
     pipeRotation += dt * 0.25;
     pipeGroup.rotation.z = pipeRotation;
     targetRotation = pipeRotation;
-    ballBobPhase += dt * 1.2;
-    ballMesh.position.y = BALL_Y + Math.sin(ballBobPhase) * 0.18;
+    const r = PIPE_RADIUS - BALL_RADIUS;
+    ballMesh.position.set(0, -r, BALL_Z);
     ballMesh.rotation.x += dt * 0.4;
+    trailMeshes.forEach(t => { t.mesh.visible = false; });
   }
 
-  // Speed lines update
-  for (let i = speedLines.length-1; i >= 0; i--) {
-    const l = speedLines[i];
-    l.userData.life -= dt;
-    l.position.z -= l.userData.speed * dt;
-    l.material.opacity = Math.max(0, l.userData.life * 0.35);
-    if (l.userData.life <= 0 || l.position.z < -10) {
-      speedLineGroup.remove(l); l.geometry.dispose(); l.material.dispose(); speedLines.splice(i,1);
+  // Speed lines update (also in paused/start for visual continuity)
+  if (gameState !== 'tutorial') {
+    for (let i = speedLines.length-1; i >= 0; i--) {
+      const l = speedLines[i];
+      l.userData.life -= dt;
+      if (gameState === 'playing' && !isPaused) {
+        l.position.z -= l.userData.speed * dt;
+      }
+      l.material.opacity = Math.max(0, l.userData.life * 0.35);
+      if (l.userData.life <= 0 || l.position.z < -10) {
+        speedLineGroup.remove(l); l.geometry.dispose(); l.material.dispose(); speedLines.splice(i,1);
+      }
     }
   }
 
@@ -1260,6 +1901,32 @@ function update(timestamp) {
   }
   particlesGeo.attributes.position.needsUpdate = true;
   particlesGeo.attributes.color.needsUpdate = true;
+
+  // Pickup effects — enhanced dissipate animation (longer 0.5s)
+  for (let i = pickupEffects.length - 1; i >= 0; i--) {
+    const fx = pickupEffects[i];
+    fx.life -= dt;
+    if (fx.life <= 0 || !fx.mesh) {
+      if (fx.mesh) { fx.mesh.visible = false; fx.mesh.scale.set(1,1,1); }
+      pickupEffects.splice(i, 1);
+    } else {
+      const t = 1 - fx.life / 0.5; // 0.5s total (was 0.35)
+      // Scale burst: grows then shrinks
+      const s = fx.baseScale * (1 + t * 3.5) * (1 - t);
+      fx.mesh.visible = true;
+      fx.mesh.scale.setScalar(Math.max(0.01, s));
+      // Fade children opacity
+      fx.mesh.children.forEach(c => {
+        if (c.material && c.material.opacity !== undefined) {
+          c.material.opacity = Math.max(0, (1 - t) * (c.material.opacity > 0.5 ? 1 : 0.5));
+        }
+      });
+      // Fade the mesh itself if it has material with opacity
+      if (fx.mesh.material && fx.mesh.material.opacity !== undefined) {
+        fx.mesh.material.opacity = Math.max(0, 1 - t);
+      }
+    }
+  }
 }
 
 function render() { renderer.render(scene, camera); }
@@ -1282,14 +1949,24 @@ function startGame(skipTutorial) {
   shieldActive = false; slowmoTimer = 0; magnetTimer = 0; speedupTimer = 0;
   scrollOffset = 0; pipeRotation = 0; targetRotation = 0;
   currentSpeed = BASE_SPEED; ballBobPhase = 0;
+  gameStartTime = Date.now();
+  totalPausedTime = 0; isPaused = false;
+  lives = 3; invincible = false; invincibilityTimer = 0;
+  comboCount = 0; comboTimer = 0; cameraShake = 0;
+  ballInertiaAngle = 0; ballInertiaVel = 0; prevPipeRotation = 0;
+  ballMat.opacity = 1.0;
 
   document.getElementById('score-display').textContent = '0';
   document.getElementById('start-screen').style.display = 'none';
   document.getElementById('tutorial-choice').classList.remove('show');
   document.getElementById('game-over-overlay').classList.remove('show');
   document.getElementById('tutorial-modal').classList.remove('show');
+  document.getElementById('pause-overlay').classList.remove('show');
+  document.getElementById('btn-pause').textContent = '⏯';
   document.querySelectorAll('.indicator').forEach(el => el.style.display = 'none');
   document.getElementById('speed-bar').style.width = '0%';
+  document.getElementById('stat-speed').textContent = '0';
+  document.getElementById('stat-dist').textContent = '0';
 
   shieldMat.opacity = 0; shieldMesh.visible = false;
   pipeGroup.rotation.z = 0;
@@ -1308,9 +1985,12 @@ function startGame(skipTutorial) {
   });
 
   for (let i = 0; i < MAX_PARTICLES; i++) particleAlive[i] = 0;
+  pickupEffects.forEach(fx => { if(fx.mesh) { fx.mesh.visible = false; fx.mesh.scale.set(1,1,1); } });
+  pickupEffects = [];
   while (speedLines.length > 0) { const l = speedLines.pop(); speedLineGroup.remove(l); l.geometry.dispose(); l.material.dispose(); }
 
   updateItemDisplay();
+  updateLivesDisplay();
   tutorialEnabled = !skipTutorial;
   gameState = 'playing';
   AudioSys.switchTo('playing');
@@ -1323,47 +2003,38 @@ function startGame(skipTutorial) {
   lastTime = 0;
 }
 
-// ==================== EVENT HANDLERS ====================
-let startScreenTriggered = false;
-document.getElementById('start-screen').addEventListener('click', (e) => {
-  if (startScreenTriggered) return;
-  startScreenTriggered = true;
-  AudioSys.ensureCtx();
-  document.getElementById('tutorial-choice').classList.add('show');
-});
-document.getElementById('start-screen').addEventListener('touchend', (e) => {
-  e.preventDefault();
-  if (startScreenTriggered) return;
-  startScreenTriggered = true;
-  AudioSys.ensureCtx();
-  document.getElementById('tutorial-choice').classList.add('show');
-});
-document.querySelectorAll('#tutorial-choice button').forEach(btn => {
-  btn.addEventListener('click', () => startGame(!btn.classList.contains('yes')));
-});
-document.getElementById('tut-btn').addEventListener('click', () => {
-  document.getElementById('tutorial-modal').classList.remove('show');
-  gameState = 'playing'; lastTime = 0;
-});
-document.getElementById('btn-restart').addEventListener('click', () => {
-  startScreenTriggered = false;
-  document.getElementById('start-screen').style.display = 'flex';
-  document.getElementById('game-over-overlay').classList.remove('show');
-  gameState = 'start'; AudioSys.switchTo('off');
-});
-document.querySelectorAll('.item-slot').forEach((slot, i) => {
-  slot.addEventListener('click', () => useItem(i));
-  slot.addEventListener('touchend', (e) => { e.preventDefault(); useItem(i); });
-});
-document.addEventListener('dblclick', e => e.preventDefault());
-
 // ==================== INIT ====================
 function init() {
   AudioSys.init();
   resize();
   updateItemDisplay();
+  updateLivesDisplay();
   document.getElementById('high-score').textContent = highScore;
 
+  // Restore mobile settings from localStorage
+  try {
+    const savedSens = parseFloat(localStorage.getItem('tuberunner_gyrosens'));
+    if (savedSens) {
+      gyroSensitivity = savedSens;
+      document.getElementById('gyro-sensitivity').value = savedSens;
+    }
+    const savedOrient = localStorage.getItem('tuberunner_orient');
+    if (savedOrient) {
+      orientationMode = savedOrient;
+      document.getElementById('orient-select').value = savedOrient;
+      applyOrientation(savedOrient);
+    }
+  } catch(e) {}
+
+  // Save gyro sensitivity on change
+  document.getElementById('gyro-sensitivity').addEventListener('change', (e) => {
+    localStorage.setItem('tuberunner_gyrosens', e.target.value);
+  });
+  document.getElementById('orient-select').addEventListener('change', (e) => {
+    localStorage.setItem('tuberunner_orient', e.target.value);
+  });
+
+  // Request gyro permission on iOS
   if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
     document.getElementById('start-screen').addEventListener('click', () => {
       DeviceOrientationEvent.requestPermission().then(state => { if(state==='granted') gyroAvailable=true; }).catch(()=>{});
